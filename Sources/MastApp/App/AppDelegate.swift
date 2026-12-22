@@ -44,7 +44,7 @@ let openRequest = Notification.Name("app.mast.open")
     var nightClock = OverlayClock()
     var nightWarned = false
     var nightToastId = ""
-    var iconNight: Bool?
+    var shownIcon = ""
     var closedApps: Set<String>?   // apps of closed groups on the previous tick
     var warnedApps: Set<String> = []
     var toasts: [NSPanel] = []
@@ -267,8 +267,14 @@ let openRequest = Notification.Name("app.mast.open")
         } else if !runs { (time, caption, title) = ("Off", "no breaks today", "no breaks") }
         else if waitingCall { (time, caption, title) = ("0:00", "waiting for your call to end", "after the call") }
         else { (time, caption, title) = (left, "until your break", "\(Int((due.timeIntervalSince(now) / 60).rounded(.up))) min") }
-        item?.button?.title = " " + title
-        if iconNight != night { iconNight = night; item?.button?.image = menuBarIcon(night: night) }
+        // during a call the time does not matter: the break waits
+        let calling = config.setupDone && breakEnd == nil && model.clock.call != nil && prefs.bool(forKey: "deferCalls")
+        item?.button?.title = calling ? " On a call" : " " + title
+        let icon = calling ? "call" : night ? "night" : "day"
+        if shownIcon != icon {
+            shownIcon = icon
+            item?.button?.image = calling ? NSImage(systemSymbolName: "phone.fill", accessibilityDescription: "Mast") : menuBarIcon(night: night)
+        }
         if model.clock.time != time { model.clock.time = time }
         let part = !config.setupDone || night || free || !(runs || breakEnd != nil) ? 0
             : breakEnd.map { 1 - $0.timeIntervalSince(now) / rest } ?? 1 - due.timeIntervalSince(now) / work

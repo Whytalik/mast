@@ -78,7 +78,7 @@ Odysseus had himself tied to the mast before the sirens began to sing. Mast work
   <img src="docs/assets/readme/pin.png" width="32%" alt="PIN pad">
 </p>
 
-- **In the menu bar:** the countdown and what comes next, one click away.
+- **In the menu bar:** the countdown and what comes next, one click away. During a call it says "On a call" instead of the time.
 - **A PIN for the settings.** Give it to someone you trust, and you cannot change the limits on impulse. If it is forgotten, it resets after 24 hours, long enough for the impulse to pass.
 - **For a child's Mac,** choose "For someone else" at the first launch. Then only an administrator can reset the PIN.
 
