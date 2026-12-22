@@ -53,7 +53,7 @@ Odysseus had himself tied to the mast before the sirens began to sing. Mast work
 </p>
 
 - **Groups.** Put sites and apps that belong together in one group. They close and open together.
-- **The whole Mac at once.** Sites are blocked through `/etc/hosts`, not by a browser extension. In Chrome, Edge, Brave, Vivaldi, Chromium and Arc a browser policy also covers all their subdomains.
+- **The whole Mac at once.** Sites are blocked through `/etc/hosts`, not by a browser extension. For groups that are closed at all hours, a policy in Chrome, Edge, Brave, Vivaldi, Chromium and Arc also covers every subdomain.
 - **Apps sleep, they are not closed.** An open app is hidden and stopped with everything in it, unsaved text included, and wakes when its group opens.
 - **Open hours.** A group can open during your daily free time, at hours of its own, or on some days of the week.
 - **Adult sites.** One switch for a list of about 80,000. The best known ones are also covered with all their subdomains by the browser policy; in Firefox, that takes effect after a restart of the browser.
@@ -138,7 +138,7 @@ To notice a call, it looks at which app uses the microphone and whether a camera
 | `/Library/Application Support/Mast/` | the service, your settings, and the PIN as a PBKDF2 hash that only root can read |
 | `/Library/LaunchDaemons/app.mast.blockd.plist`<br>`/Library/LaunchAgents/app.mast.agent.plist` | start at boot and at login |
 | `/etc/hosts` | a section between the `mast-blocks` markers. It also turns off iCloud Private Relay, which would let Safari around the blocks |
-| `/Library/Managed Preferences/` | policies for Chrome, Edge, Brave, Vivaldi, Chromium and Arc: DNS over HTTPS off, closed sites blocked with all subdomains |
+| `/Library/Managed Preferences/` | policies for Chrome, Edge, Brave, Vivaldi, Chromium and Arc: DNS over HTTPS off, sites closed at all hours blocked with all subdomains |
 | `/Library/Preferences/org.mozilla.firefox.plist` | policies for Firefox: DNS over HTTPS off, the best known adult sites blocked with all subdomains |
 | `/Users/Shared/mast-*.json` | the timer, and requests from the app to the service |
 | `~/Library/Logs/Mast.log` | the log |
@@ -159,7 +159,7 @@ What Mast cannot do:
 
 - **An administrator can undo everything.** For real protection, use a standard account every day and leave the administrator password with the person who holds the PIN.
 - **A VPN, a proxy or an unlisted browser** may resolve names on its own and get around the blocks.
-- **Safari and Firefox** close your own sites with the usual subdomains only (`www`, `m`, `mobile`, `old` and a few more). Add others by hand.
+- **Safari and Firefox, and groups with open hours in any browser,** close your sites with the usual subdomains only (`www`, `m`, `mobile`, `old` and a few more). Add others by hand.
 - **The same content at another address** is not blocked until you add that address.
 - **All users of the Mac share the limits.**
 - **A user can stop their own menu bar app** from the terminal. Breaks end then; closed sites and sleeping apps do not depend on it.

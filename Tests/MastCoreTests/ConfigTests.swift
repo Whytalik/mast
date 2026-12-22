@@ -89,4 +89,11 @@ final class ConfigTests: XCTestCase {
         let c = MastConfig(groups: [SiteGroup(name: "Chat", domains: [], apps: [a], allow: ["05:00-07:00"])], night: NightConfig(enabled: true, apps: [a]))
         XCTAssertEqual(c.asleepUntil("com.x.chat", now: at(2, 22), calendar: calendar), at(3, 6))
     }
+
+    func testPoliciesHoldOnlyWhatNeverOpens() {
+        var c = MastConfig(groups: [SiteGroup(name: "a", domains: ["www.a.com"]), SiteGroup(name: "b", domains: ["b.com"], allow: ["free"]),
+                                    SiteGroup(name: "c", domains: ["c.com"], days: [1, 2]), SiteGroup(name: "d", domains: ["d.com"], enabled: false)])
+        c.setupDone = true
+        XCTAssertEqual(c.alwaysBlockedSites, ["a.com"])
+    }
 }

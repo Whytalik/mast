@@ -15,7 +15,7 @@ The first release: breaks, blocked sites and apps, and a night time in one app, 
 ### Blocked sites and apps
 
 - Groups of sites and apps with an icon, days and open hours, and a daily free time.
-- Sites are closed for the whole Mac through `/etc/hosts`, with their usual subdomains; a policy for Chrome, Edge, Brave, Vivaldi, Chromium and Arc covers all of them.
+- Sites are closed for the whole Mac through `/etc/hosts`, with their usual subdomains; for groups closed at all hours, a policy in Chrome, Edge, Brave, Vivaldi, Chromium and Arc covers all of them.
 - About 80,000 adult sites behind one switch.
 - DNS over HTTPS in these browsers and Firefox, and iCloud Private Relay, are turned off, because they would go around the blocks.
 - Apps sleep instead of being closed: hidden, stopped, and woken with everything in them.

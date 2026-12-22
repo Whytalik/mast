@@ -329,6 +329,7 @@ func applyHosts() {
 // MARK: browsers
 // Forced policies for all users. With "Secure DNS" browsers resolve names over HTTPS and ignore /etc/hosts, so it is
 // turned off. A blocklist closes the same sites with every subdomain, which the hosts file cannot do.
+// Only sites closed at all hours go in: a browser may take 15 minutes to notice a change.
 // Firefox reads its policy only when it starts, so there only the adult sites are listed; install.sh turns off its DNS.
 let chromiumBrowsers = ["com.google.Chrome", "com.microsoft.Edge", "com.brave.Browser", "com.vivaldi.Vivaldi",
                         "org.chromium.Chromium", "company.thebrowser.Browser"]
@@ -344,9 +345,15 @@ func applyBrowserPolicies() {
     let c = readConfig()
     if c == nil && !args.contains("--remove") { return }
     let adult = c.map { $0.adult && $0.setupDone } == true ? popularAdult() : []
-    let own = c?.blockedSites(at: Date()) ?? []
+    let own = c?.alwaysBlockedSites ?? []
     let sites = Array((own + adult.filter { !own.contains($0) }).prefix(900))   // browsers read 1000
-    chromiumBrowsers.forEach { applyBrowserPolicy($0, sites: sites) }
+    let changed = chromiumBrowsers.filter { applyBrowserPolicy($0, sites: sites) }
+    // The preferences service of macOS keeps the old policy of a browser that has already run, until it is started
+    // again. launchd does that by itself, and every program that asks for a setting waits for it.
+    if !changed.isEmpty, policyDir == "/Library/Managed Preferences" {
+        let k = Process(); k.executableURL = URL(fileURLWithPath: "/usr/bin/killall"); k.arguments = ["cfprefsd"]
+        k.standardError = FileHandle.nullDevice; try? k.run(); k.waitUntilExit()
+    }
     applyFirefox(args.contains("--remove") ? [] : adult.map { "*://*.\($0)/*" })
     let next = Set(args.contains("--remove") ? [] : sites)
     if next != ownSites, !dry { ownSites = next; try? JSONEncoder().encode(next.sorted()).write(to: URL(fileURLWithPath: ownSitesPath), options: .atomic) }
@@ -365,7 +372,8 @@ func applyFirefox(_ patterns: [String]) {
     try? p.run(); p.waitUntilExit()
 }
 
-func applyBrowserPolicy(_ id: String, sites: [String]) {
+/// True when the file has changed.
+func applyBrowserPolicy(_ id: String, sites: [String]) -> Bool {
     let fm = FileManager.default
     let path = policyDir + "/" + id + ".plist"
     var dict = fm.contents(atPath: path)
@@ -376,16 +384,17 @@ func applyBrowserPolicy(_ id: String, sites: [String]) {
     // entries of an administrator stay: only what Mast added last time is taken out
     let list = (dict["URLBlocklist"] as? [String] ?? []).filter { !ownSites.contains($0) } + (remove ? [] : sites)
     dict["URLBlocklist"] = list.isEmpty ? nil : list
-    if before == dict as NSDictionary { return }
-    if dry { print("\(id): DnsOverHttpsMode = \(dict["DnsOverHttpsMode"] ?? "remove"), \(list.count) sites"); return }
-    if dict.isEmpty { try? fm.removeItem(atPath: path); return }
+    if before == dict as NSDictionary { return false }
+    if dry { print("\(id): DnsOverHttpsMode = \(dict["DnsOverHttpsMode"] ?? "remove"), \(list.count) sites"); return false }
+    if dict.isEmpty { try? fm.removeItem(atPath: path); return true }
     if !fm.fileExists(atPath: policyDir) {
         try? fm.createDirectory(atPath: policyDir, withIntermediateDirectories: true)
         try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: policyDir)
     }
-    guard let data = try? PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0) else { return }
-    do { try data.write(to: URL(fileURLWithPath: path), options: .atomic) } catch { print("policy of \(id) not written: \(error)"); return }
+    guard let data = try? PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0) else { return false }
+    do { try data.write(to: URL(fileURLWithPath: path), options: .atomic) } catch { print("policy of \(id) not written: \(error)"); return false }
     try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
+    return true
 }
 
 func slowCycle() {

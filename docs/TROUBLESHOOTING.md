@@ -6,7 +6,7 @@ The log is in `~/Library/Logs/Mast.log`. Its last lines help in an issue. Look t
 
 1. Reload the page. One that was already open may keep working until then.
 2. Look at the group under **Blocks**: is it closed right now, or is it free time?
-3. Is the address you see on the list? Mast adds the usual subdomains (`www`, `m`, `mobile`, `old`, `new`, `web`, `app`). In Chrome, Edge, Brave, Vivaldi, Chromium and Arc a policy covers all of them; elsewhere add the others by hand.
+3. Is the address you see on the list? Mast adds the usual subdomains (`www`, `m`, `mobile`, `old`, `new`, `web`, `app`). In Chrome, Edge, Brave, Vivaldi, Chromium and Arc a policy covers all of them for groups without open hours; the browser may need 15 minutes or a restart to notice a change. Elsewhere add the others by hand.
 4. Turn off your VPN or proxy and try again. Many bring their own DNS and never look at `/etc/hosts`.
 5. Restart the browser. Firefox reads its policies only when it starts.
 

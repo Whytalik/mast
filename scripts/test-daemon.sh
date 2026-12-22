@@ -41,7 +41,8 @@ hosts() { new hosts; "$D" --once "${A[@]}" >/dev/null 2>&1
   ok "hosts: Private Relay off" 'grep -q "^0.0.0.0 mask.icloud.com" hosts'
   ok "browsers: 6 policies" '[ $(grep -l DnsOverHttpsMode pol/*.plist | wc -l) -eq 6 ]'
   pol() { plutil -extract "$2" json -o - "pol/$1.plist" 2>/dev/null; }
-  ok "browsers: closed sites with all subdomains" 'pol com.google.Chrome URLBlocklist | grep -q "\"instagram.com\"" && pol com.google.Chrome URLBlocklist | grep -q "\"pornhub.com\""'
+  ok "browsers: sites closed at all hours" 'pol com.google.Chrome URLBlocklist | grep -q "\"instagram.com\"" && pol com.google.Chrome URLBlocklist | grep -q "\"pornhub.com\""'
+  ok "browsers: no sites with open hours" '! pol com.google.Chrome URLBlocklist | grep -q "\"youtube.com\""'
   ok "Firefox: adult sites" 'pol org.mozilla.firefox WebsiteFilter | grep -q "pornhub.com"'
   plutil -insert URLBlocklist.0 -string admin.example pol/com.google.Chrome.plist; python3 -c "
 import json; c=json.load(open('d/blocks.json')); c['adult']=False; [g.update(enabled=False) for g in c['groups']]; json.dump(c,open('d/blocks.json','w'))"
@@ -89,4 +90,4 @@ guard() { new guard; start; sleep 1; ask '{"id":"1","op":"setPin","new":"1234","
   cp d/blocks.json good; printf '{"free": [' > d/blocks.json; "$D" --once "${A[@]}" >/dev/null 2>&1; ok "damaged settings: last good ones come back" 'cmp -s good d/blocks.json'; }
 
 for s in fresh hosts pin junk nightboot nightlate group guard; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
-wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 39 ]
+wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 40 ]

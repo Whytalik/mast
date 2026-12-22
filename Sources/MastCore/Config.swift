@@ -168,10 +168,11 @@ public struct MastConfig: Codable, Equatable {
         return Set(hosts.flatMap { h in h.hasPrefix("www.") ? [h] : [h] + Self.commonSubdomains.map { $0 + "." + h } }.filter(validHost)).sorted()
     }
 
-    /// The same sites as the user wrote them, for browser policies: those cover subdomains by themselves.
-    public func blockedSites(at date: Date, calendar: Calendar = .current) -> [String] {
+    /// Sites closed at all hours, for browser policies: those cover subdomains by themselves. Browsers read a policy
+    /// again only every 15 minutes or so, so a site with open hours would stay closed after its group has opened.
+    public var alwaysBlockedSites: [String] {
         guard setupDone else { return [] }
-        return Set(groups.filter { $0.blocked(at: date, free: free, calendar: calendar) }.flatMap(\.domains).filter(validHost)
+        return Set(groups.filter { $0.enabled && $0.allow.isEmpty && Set($0.days).isSuperset(of: allDays) }.flatMap(\.domains).filter(validHost)
             .map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }).sorted()
     }
 
