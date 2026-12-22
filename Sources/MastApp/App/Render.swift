@@ -80,8 +80,9 @@ import SwiftUI
     shot("readme-blocks", page, Backdrop { window(MainView(model: opened(.sites))) })
     shot("readme-night", page, Backdrop { window(MainView(model: opened(.night))) })
     shot("readme-break", page, BreakScreen(clock: c, exercise: exercises[4], back: "14:33", postponeLeft: 2, postpone: {}))
+    shot("readme-ticket-break", NSSize(width: 1120, height: 520), BreakScreen(clock: c, exercise: exercises[4], back: "14:33", postponeLeft: 2, postpone: {}))
     shot("readme-group", NSSize(width: 860, height: 860), Backdrop {
-        HStack(alignment: .top) { SitesView(model: model(.sites), open: [0]).frame(width: 612) }.padding(28).frame(height: 730).background(Ink.ground).modifier(WindowFrame(buttons: false)) })
+        HStack(alignment: .top) { SitesView(model: model(.sites), open: [0]).frame(width: 612) }.padding(28).frame(height: 718).background(Ink.ground).modifier(WindowFrame(buttons: false)) })
     shot("readme-setup", page, Backdrop {
         let m = model(.overview); m.saved.setupDone = false; m.draft.setupDone = false
         return window(ZStack { Ink.ground; OnboardingView(model: m, step: 1) }) })

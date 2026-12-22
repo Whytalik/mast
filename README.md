@@ -26,6 +26,10 @@
 </p>
 
 <p align="center">
+  <a href="https://send.monobank.ua/jar/AM9t199bJ1"><img src="https://img.shields.io/badge/%E2%99%A5_Donate-ECC85A?style=for-the-badge&labelColor=ECC85A" height="34" alt="Donate to Mast"></a>
+</p>
+
+<p align="center">
   <img src="docs/assets/readme/tour.gif" width="840" alt="The Mast window: the next 24 hours, groups of blocked sites and apps, the night, and the break screen">
 </p>
 
@@ -212,7 +216,11 @@ No Xcode project, no packages to fetch. To remove it, run `./scripts/uninstall.s
 
 ## Support Mast
 
-Mast is free and made by one person. What helps:
+Mast is free and made by one person.
+
+<a href="https://send.monobank.ua/jar/AM9t199bJ1"><img src="https://img.shields.io/badge/%E2%99%A5_Donate-ECC85A?style=for-the-badge&labelColor=ECC85A" height="34" alt="Donate to Mast"></a>
+
+What helps:
 
 - **[Donate once](https://send.monobank.ua/jar/AM9t199bJ1)**, any amount, by card. The page belongs to monobank, a Ukrainian bank; some foreign cards may be declined.
 - **[Star the repository](https://github.com/Whytalik/mast)**, so that others find it.
