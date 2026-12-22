@@ -22,7 +22,7 @@ That is Mast. A browser that resolves names over HTTPS would ignore the blocks, 
 
 ## macOS says iCloud Private Relay is unavailable
 
-Also Mast. With Private Relay on, Safari would go around the blocks. It can work again after uninstalling.
+Also Mast. With Private Relay on, Safari would go around the blocks. This follows Apple's instructions for networks, but has not been tried on an account with iCloud+. It can work again after uninstalling.
 
 ## An app is frozen or does not open
 
