@@ -28,6 +28,7 @@ The first release: breaks, blocked sites and apps, and a night time in one app, 
 
 - A PIN locks the settings. A forgotten one resets after 24 hours, or with an administrator password on a Mac set up for someone else.
 - Nothing is limited until a three-step setup is finished.
+- After weeks of use, a small ticket may ask for a star on GitHub, every three months at most. One click turns it off for good.
 - Overview of the next 24 hours and of the breaks this week, and a panel in the menu bar.
 
 ### Known limits

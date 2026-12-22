@@ -55,6 +55,8 @@ import SwiftUI
     shot("break", NSSize(width: 1440, height: 900), BreakScreen(clock: c, exercise: exercises[4], back: "14:33", postponeLeft: 2, postpone: {}))
     let n = OverlayClock(); n.time = "1:00"
     shot("night-ticket", NSSize(width: 360, height: 130), NightTicket(clock: n, to: "06:00", left: 2, postpone: {}))
+    shot("support", NSSize(width: 420, height: 160), SupportTicket(breaks: 48, close: {}, never: {}))
+    shot("settings-end", NSSize(width: 960, height: 1100), MainView(model: model(.settings)))
     shot("hint", NSSize(width: 420, height: 90), Hint(text: "Break in 5 min"))
     shot("menu", NSSize(width: 332, height: 380), MenuPanelView(model: model(.overview), takeBreak: {}, open: {}))
     shot("icons", NSSize(width: 290, height: 180), IconGrid(chosen: "film") { _ in })

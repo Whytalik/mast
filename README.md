@@ -210,6 +210,16 @@ No Xcode project, no packages to fetch. To remove it, run `./scripts/uninstall.s
 | [Contributing](CONTRIBUTING.md) | Build, tests, commits |
 | [Security](SECURITY.md) | How to report a problem privately |
 
+## Support Mast
+
+Mast is free and made by one person. What helps:
+
+- **[Star the repository](https://github.com/Whytalik/mast)**, so that others find it.
+- **Tell someone** who loses evenings to a feed.
+- **[Report a problem](https://github.com/Whytalik/mast/issues/new/choose)** or [send a change](CONTRIBUTING.md).
+
+After a few weeks of use Mast may ask for a star in a small ticket after a break: every three months at most, never on a Mac set up for someone else, and never again if you say so.
+
 ## Acknowledgements
 
 The list of adult sites comes from [StevenBlack/hosts](https://github.com/StevenBlack/hosts) and the lists it merges, see [THIRD_PARTY.md](THIRD_PARTY.md).

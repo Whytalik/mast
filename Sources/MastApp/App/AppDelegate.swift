@@ -32,6 +32,7 @@ let openRequest = Notification.Name("app.mast.open")
     var overlay = OverlayClock()
     var windows: [NSWindow] = []
     var nightTicket: NSPanel?
+    var supportTicket: NSPanel?
     var breakView: BreakScreen?
     var calls = CallTracker()
     var inCall = false
@@ -184,7 +185,7 @@ let openRequest = Notification.Name("app.mast.open")
             if active {
                 active = false
                 windows.forEach { $0.close() }; windows = []
-                closeNight()
+                closeNight(); closeSupport()
                 breakEnd = nil; demo = false
                 closeToasts()
                 log("session in background, countdown stopped")
@@ -214,8 +215,10 @@ let openRequest = Notification.Name("app.mast.open")
         let runs = config.breaksRun(at: now) && !night
         if let end = breakEnd {
             if now >= end {
-                if !demo { postponed = 0; countBreak() }
+                let real = !demo
+                if real { postponed = 0; countBreak() }
                 finish(next: demo ? nil : work)
+                if real { askForSupport(now) }
             }
         } else {
             if !runs {
@@ -310,9 +313,25 @@ let openRequest = Notification.Name("app.mast.open")
         log("break finished, today: \(n)")
     }
 
+    /// Right after a break: nothing is interrupted then. Never on a Mac that somebody set up for another person.
+    func askForSupport(_ now: Date) {
+        let h = (shared.object(forKey: "history") as? [String: Int]) ?? [:]
+        guard !prefs.bool(forKey: "supportOff"), !model.guarded, !model.pinExpected, !inCall, nightTicket == nil, supportTicket == nil,
+              maySupportBeAsked(history: h, last: prefs.object(forKey: "supportAsked") as? Date, now: now) else { return }
+        prefs.set(now, forKey: "supportAsked")
+        supportTicket = cornerPanel(SupportTicket(breaks: h.values.reduce(0, +), close: { [weak self] in self?.closeSupport() }, never: { [weak self] in
+            self?.prefs.set(true, forKey: "supportOff"); self?.closeSupport()
+        }), below: nil, clicks: true)
+        log("asked for support")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in self?.closeSupport() }
+    }
+
+    func closeSupport() { supportTicket?.close(); supportTicket = nil }
+
     // MARK: break
 
     func start(_ length: TimeInterval) {
+        closeSupport()
         let end = Date().addingTimeInterval(length)
         breakEnd = end
         log(demo ? "test break" : "break started")
@@ -432,7 +451,7 @@ let openRequest = Notification.Name("app.mast.open")
             nightClock.time = clock(g.timeIntervalSince(now))
             if nightTicket == nil {
                 let left = ns["natural"] as? Bool == true ? ns["left"] as? Int ?? 0 : 0
-                closeToasts()
+                closeToasts(); closeSupport()
                 nightTicket = cornerPanel(NightTicket(clock: nightClock, to: n.to, left: left, postpone: { [weak self] in self?.nightExtend() }), below: nil, clicks: true)
                 log("night ticket")
             }

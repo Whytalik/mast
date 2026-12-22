@@ -42,6 +42,13 @@ struct SettingsView: View {
                     Button("Try a 15 second break") { model.testBreak() }.buttonStyle(PlainButton())
                 }
                 .toggleStyle(InkToggle())
+                Panel {
+                    Heading("Support Mast", "Free and made by one person. A star helps others find it.")
+                    HStack(spacing: Space.s) {
+                        SupportButtons()
+                        Button("Report a problem") { NSWorkspace.shared.open(Support.issues) }.buttonStyle(PlainButton())
+                    }
+                }
             }
             .padding(3).padding(.horizontal, -3)
         }
