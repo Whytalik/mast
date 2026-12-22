@@ -36,7 +36,7 @@ jobs:
           brew trust whytalik/ci || true   # newer Homebrew asks for it, older has no such command
       - run: brew install --build-from-source whytalik/ci/mast
       - run: brew test whytalik/ci/mast
-      - run: brew style packaging/mast.rb
+      - run: brew style whytalik/ci/mast
       - name: Set up
         run: |
           sudo "$(brew --prefix)/bin/mast-setup" install
