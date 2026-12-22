@@ -255,6 +255,7 @@ let openRequest = Notification.Name("app.mast.open")
     }
 
     /// Menu bar title, the pass and the board.
+    /// The title is never wider than "50 min": beside the notch macOS hides an item that does not fit, icon and all.
     func showState(_ now: Date, night: Bool, free: Bool, runs: Bool, nightEnd: String) {
         let left = clock(due.timeIntervalSince(now))
         let (time, caption, title): (String, String, String)
@@ -263,16 +264,16 @@ let openRequest = Notification.Name("app.mast.open")
             let t = clock(end.timeIntervalSince(now))
             if overlay.time != t { overlay.time = t }
             (time, caption, title) = (t, "of your break left", t)
-        } else if night { (time, caption, title) = (nightEnd, "is when the night ends", "night until " + nightEnd) }
+        } else if night { (time, caption, title) = (nightEnd, "is when the night ends", "night") }
         else if free {
             let t = freeEnd(now).map(hhmm) ?? ""
-            (time, caption, title) = (t, "is when free time ends", "free until " + t)
-        } else if !runs { (time, caption, title) = ("Off", "no breaks today", "no breaks") }
-        else if waitingCall { (time, caption, title) = ("0:00", "waiting for your call to end", "after the call") }
+            (time, caption, title) = (t, "is when free time ends", "free")
+        } else if !runs { (time, caption, title) = ("Off", "no breaks today", "off") }
+        else if waitingCall { (time, caption, title) = ("0:00", "waiting for your call to end", "call") }
         else { (time, caption, title) = (left, "until your break", "\(Int((due.timeIntervalSince(now) / 60).rounded(.up))) min") }
         // during a call the time does not matter: the break waits
         let calling = config.setupDone && breakEnd == nil && model.clock.call != nil && prefs.bool(forKey: "deferCalls")
-        item?.button?.title = calling ? " On a call" : " " + title
+        item?.button?.title = calling ? " call" : " " + title
         let icon = calling ? "call" : night ? "night" : "day"
         if shownIcon != icon {
             shownIcon = icon
