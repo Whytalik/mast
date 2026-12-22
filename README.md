@@ -214,11 +214,12 @@ No Xcode project, no packages to fetch. To remove it, run `./scripts/uninstall.s
 
 Mast is free and made by one person. What helps:
 
+- **[Donate once](https://send.monobank.ua/jar/AM9t199bJ1)**, any amount, by card. The page belongs to monobank, a Ukrainian bank; some foreign cards may be declined.
 - **[Star the repository](https://github.com/Whytalik/mast)**, so that others find it.
 - **Tell someone** who loses evenings to a feed.
 - **[Report a problem](https://github.com/Whytalik/mast/issues/new/choose)** or [send a change](CONTRIBUTING.md).
 
-After a few weeks of use Mast may ask for a star in a small ticket after a break: every three months at most, never on a Mac set up for someone else, and never again if you say so.
+After a few weeks of use Mast may ask for a star or a donation in a small ticket after a break: every three months at most, never on a Mac set up for someone else, and never again if you say so.
 
 ## Acknowledgements
 

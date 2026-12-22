@@ -43,7 +43,7 @@ struct SettingsView: View {
                 }
                 .toggleStyle(InkToggle())
                 Panel {
-                    Heading("Support Mast", "Free and made by one person. A star helps others find it.")
+                    Heading("Support Mast", "Free and made by one person. A star helps others find it, a donation keeps it going.")
                     HStack(spacing: Space.s) {
                         SupportButtons()
                         Button("Report a problem") { NSWorkspace.shared.open(Support.issues) }.buttonStyle(PlainButton())
