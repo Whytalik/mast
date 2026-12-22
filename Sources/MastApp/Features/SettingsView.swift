@@ -1,0 +1,81 @@
+import MastCore
+import SwiftUI
+
+struct SettingsView: View {
+    @ObservedObject var model: AppModel
+    @AppStorage("pauseVideo") private var pauseVideo = true
+    @AppStorage("resumeVideo") private var resumeVideo = true
+    @AppStorage("deferCalls") private var deferCalls = true
+    @AppStorage("warn") private var warn = true
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                LockLine(model: model)
+                Group {
+                    Panel {
+                        Heading("Rhythm")
+                        RhythmControls(config: $model.draft)
+                        HStack { Text("Breaks on").font(Face.text()).foregroundStyle(Ink.soft); DayPicker(label: "Days with breaks", days: $model.draft.breakDays) }
+                    }
+                    Panel { FreeTimeControls(config: $model.draft) }
+                }
+                .disabled(model.locked)
+                Panel {
+                    Heading("PIN", pinNote)
+                    HStack(spacing: Space.s) {
+                        if model.resetAt != nil {
+                            Button("Cancel the reset") { Task { await model.cancelReset() } }.buttonStyle(PlainButton())
+                        }
+                        Button(model.pinSet ? "Change PIN" : "Set a PIN") { model.sheet = .create }.buttonStyle(PlainButton()).disabled(model.locked)
+                        if model.pinSet && !model.locked { Button("Remove PIN") { model.sheet = .remove }.buttonStyle(PlainButton(role: .remove)) }
+                    }
+                    if model.pinSet && !model.locked {
+                        Toggle("Only an administrator can reset it", isOn: Binding(get: { model.guarded }, set: { on in Task { await model.guardPin(on) } })).toggleStyle(InkToggle())
+                    }
+                }
+                Panel {
+                    Heading("During breaks", "These are yours alone and need no PIN.")
+                    Toggle("Pause video when a break starts", isOn: $pauseVideo)
+                    Toggle("Resume it afterwards", isOn: $resumeVideo)
+                    Toggle("Wait until a call is over", isOn: $deferCalls)
+                    Toggle("Tell me 5 minutes before", isOn: $warn)
+                    Button("Try a 15 second break") { model.testBreak() }.buttonStyle(PlainButton())
+                }
+                .toggleStyle(InkToggle())
+            }
+            .padding(3).padding(.horizontal, -3)
+        }
+        .scrollIndicators(.never)
+    }
+    private var pinNote: String {
+        if let r = model.resetAt { return "The PIN will be removed at \(hhmm(r)) on \(r.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "en_US")))). All limits stay until then." }
+        if model.pinSet && model.guarded { return "Limits change only with the PIN. A forgotten PIN is reset with an administrator password, so the person you limit needs a standard account." }
+        return model.pinSet ? "Limits change only with the PIN. A forgotten PIN takes 24 hours to reset."
+                            : "Give it to someone you trust, and limits change only when they agree."
+    }
+}
+
+struct RhythmControls: View {
+    @Binding var config: MastConfig
+    var body: some View {
+        HStack(spacing: Space.xl) {
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text("Work").font(Face.text()).foregroundStyle(Ink.soft)
+                Stepper2(label: "Work", unit: "minutes", value: $config.work, range: 10...180)
+            }
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text("Break").font(Face.text()).foregroundStyle(Ink.soft)
+                Stepper2(label: "Break", unit: "minutes", value: $config.rest, range: 1...60, step: 1)
+            }
+        }
+    }
+}
+
+struct FreeTimeControls: View {
+    @Binding var config: MastConfig
+    var body: some View {
+        Toggle("Free time, every day", isOn: Binding(get: { !config.free.isEmpty }, set: { config.free = $0 ? ["19:00-21:00"] : [] })).toggleStyle(InkToggle())
+        if !config.free.isEmpty { TimeStrip(label: "Free time", range: $config.free[0]) }
+        Text("No breaks, and groups marked “Open during free time” are open.").font(Face.text()).foregroundStyle(Ink.soft)
+    }
+}
