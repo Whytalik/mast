@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-22)
 
 The first release: breaks, blocked sites and apps, and a night time in one app, held in place by a system service.
 
@@ -28,7 +28,7 @@ The first release: breaks, blocked sites and apps, and a night time in one app, 
 
 - A PIN locks the settings. A forgotten one resets after 24 hours, or with an administrator password on a Mac set up for someone else.
 - Nothing is limited until a three-step setup is finished.
-- After weeks of use, a small ticket may ask for a star on GitHub, every three months at most. One click turns it off for good.
+- After weeks of use, a small ticket may ask for a star or a donation, every three months at most. One click turns it off for good.
 - Overview of the next 24 hours and of the breaks this week, and a panel in the menu bar.
 
 ### Known limits
@@ -36,4 +36,4 @@ The first release: breaks, blocked sites and apps, and a night time in one app, 
 - An administrator can undo everything. A VPN or an unlisted browser may get around the blocks.
 - Homebrew builds Mast on your Mac; there is no notarized download.
 - English only.
-- Some things have not been tried in real use yet, among them muted calls and several browsers.
+- The browser policy has been tried in Chrome and Firefox. Not tried yet: Edge, Brave, Vivaldi, Arc and Chromium, Safari on an account with iCloud+, and shutting the Mac down while an app sleeps.
