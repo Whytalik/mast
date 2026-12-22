@@ -1,0 +1,19 @@
+#!/bin/bash
+# Conventional Commits, as described in CONTRIBUTING.md.
+TYPES='feat|fix|perf|refactor|docs|test|build|ci|chore|revert'
+SCOPES='breaks|blocks|night|pin|hosts|app|daemon|core|ui|install|git'
+M="$(sed '/^# ------------------------ >8/,$d' "$1" | grep -v '^#')"; H="$(head -1 <<< "$M")"; F=0
+no() { echo "commit message: $1"; F=1; }
+case "$H" in "Merge "*|'Revert "'*|"fixup! "*|"squash! "*) exit 0 ;; esac
+if ! grep -qE "^($TYPES)(\(($SCOPES)\))?!?: [^ ]" <<< "$H"; then
+  no "start with type(scope): description, for example  fix(breaks): keep every display covered"
+  echo "  types:  ${TYPES//|/ }"; echo "  scopes: ${SCOPES//|/ } (may be left out)"
+fi
+D="${H#*: }"
+[ "${#H}" -le 72 ] || no "the first line has ${#H} characters, at most 72"
+grep -qE '\.$' <<< "$H" && no "no full stop at the end of the first line"
+grep -qE '^[A-Z][a-z]' <<< "$D" && no "the description starts with a small letter"
+grep -qiE '^(added|fixed|changed|updated|removed|adds|fixes|changes|updates|removes) ' <<< "$D" && no "say what the commit does: add, fix, change, not added or adds"
+[ -z "$(sed -n 2p <<< "$M")" ] || no "leave the second line empty"
+grep -qE "^(feat|fix)" <<< "$H" && [ -z "$(tail -n +3 <<< "$M" | grep -vE '^$|^[A-Za-z-]+: ')" ] && no "feat and fix need a body: what was wrong or missing, and why this way"
+[ $F -eq 0 ] || { [ -t 2 ] || true; exit 1; }

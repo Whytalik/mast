@@ -1,0 +1,8 @@
+#!/bin/bash
+# Keeps personal data and broken scripts out of commits. Turn on once per clone: git config core.hooksPath .githooks
+F=0; added() { git diff --cached -U0 --no-color --diff-filter=ACMR | grep '^+' | grep -v '^+++'; }
+if added | grep -nF -e "$HOME"; then echo "commit stopped: a path from your home folder"; F=1; fi
+M="$(git config --global user.email)"
+if [ -n "$M" ] && added | grep -nF -e "$M"; then echo "commit stopped: your email address"; F=1; fi
+while IFS= read -r f; do git show ":$f" | bash -n || { echo "commit stopped: $f does not parse"; F=1; }; done < <(git diff --cached --name-only --diff-filter=ACMR -- '*.sh')
+exit $F
