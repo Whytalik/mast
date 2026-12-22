@@ -17,7 +17,7 @@ Two versions were tried before this one: a heavy board with a white boarding pas
 
 1. Decide once, calmly. Settings are for the calm moment, enforcement for the weak one.
 2. Say what will happen before it happens, and never cost anyone their work.
-3. Strictness does not weaken: no close button on a break, two postponements, no switch that ends the night.
+3. Strictness does not weaken: no close button on a break, two postponements. The one way out is an hour with everything open and no breaks: behind the PIN if there is one, never longer, and over by itself.
 4. Be honest about the ways around Mast.
 5. The same respect for a person who limits themselves and for a child whose Mac was set up by a parent.
 

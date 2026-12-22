@@ -24,6 +24,14 @@ That is Mast. A browser that resolves names over HTTPS would ignore the blocks, 
 
 Also Mast. With Private Relay on, Safari would go around the blocks. This follows Apple's instructions for networks, but has not been tried on an account with iCloud+. It can work again after uninstalling.
 
+## A site stays closed after "Disable blocking"
+
+Chrome and its relatives may take up to 15 minutes to notice. Quit and reopen the browser; Firefox always needs that for adult sites.
+
+## The icon is not in the menu bar
+
+macOS hides icons that do not fit beside the camera notch. Quit another menu bar app, or hold Command and drag the Mast icon to the right. Opening Mast from Applications always shows its window.
+
 ## An app is frozen or does not open
 
 It is asleep: its group is closed, or it is night. A hint says until when. It wakes by itself with everything in it.

@@ -4,6 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- **Disable blocking** opens every site and app for an hour, also at night, and no breaks come in that time. It needs the PIN if there is one, and can be used again once the hour is over.
 - The menu bar icon no longer disappears at night on a Mac with a camera notch: its text was too wide to fit. It now says "night", "free", "off" or "call", and the panel tells until when.
 
 ## 1.0.0 (2026-12-22)

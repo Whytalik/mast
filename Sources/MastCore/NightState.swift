@@ -26,6 +26,15 @@ public struct NightState: Codable, Equatable {
     }
 }
 
+extension NightState {
+    /// Blocking is off until a moment: the apps stay awake until then, and get the usual time to save work after it.
+    public mutating func rest(until: Double, grace: Double = 60) {
+        guard pausedUntil < until else { return }
+        pausedUntil = until
+        graceEnd = until + grace
+    }
+}
+
 /// The date on which the night that contains `now` began.
 public func nightId(from: String, to: String, now: Date, calendar: Calendar = .current) -> String {
     var d = now

@@ -20,6 +20,15 @@ final class BoardTests: XCTestCase {
         XCTAssertEqual(e[5].detail, "1 app sleeps")
     }
 
+    func testBlockingOffHidesWhatWillNotHappen() {
+        let c = MastConfig(groups: [SiteGroup(name: "YouTube", domains: ["youtube.com"], allow: ["free"])],
+                           night: NightConfig(enabled: true, apps: [ListedApp(id: "a.b.c", name: "A")]))
+        let e = boardEvents(c, now: at(20, 40), due: nil, offUntil: at(21, 40), calendar: calendar)
+        XCTAssertEqual(e.first?.title, "Blocks and breaks")
+        XCTAssertEqual(e.first?.date, at(21, 40))
+        XCTAssertFalse(e.contains { $0.kind == .night && $0.date < at(21, 40) })
+    }
+
     func testHostsFromPastedText() {
         XCTAssertEqual(hosts(from: "https://www.YouTube.com/watch?v=1, x.com;x.com\nlocalhost bad_host.com"), ["youtube.com", "x.com"])
         XCTAssertEqual(hosts(from: "приклад.укр"), ["xn--80aikifvh.xn--j1amh"])

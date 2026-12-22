@@ -36,6 +36,10 @@ import SwiftUI
     shot("overview", size, MainView(model: model(.overview, pin: true)))
     let talk = model(.overview); talk.clock.call = "On a call in Google Chrome"
     shot("call", size, MainView(model: talk))
+    let off = model(.overview); off.offUntil = noon.addingTimeInterval(3600)
+    off.events = boardEvents(sample, now: noon, due: noon.addingTimeInterval(6600), offUntil: off.offUntil)
+    off.clock.time = "14:59"; off.clock.caption = "is when limits are back"; off.clock.progress = 0
+    shot("off", size, MainView(model: off))
     shot("menu-call", NSSize(width: 332, height: 440), MenuPanelView(model: talk, takeBreak: {}, open: {}))
     shot("sites", NSSize(width: 700, height: 760), HStack { SitesView(model: model(.sites), open: [0]).frame(width: 612) }.padding(.vertical, 24).frame(maxWidth: .infinity).background(Ink.ground))
     shot("night", size, MainView(model: model(.night)))
@@ -51,6 +55,8 @@ import SwiftUI
     }
     let p = model(.settings, pin: true); p.sheet = .enter
     shot("pin", size, MainView(model: p))
+    let q = model(.overview, pin: true); q.sheet = .disable
+    shot("pin-disable", size, MainView(model: q))
     let c = OverlayClock(); c.time = "10:00"
     shot("break", NSSize(width: 1440, height: 900), BreakScreen(clock: c, exercise: exercises[4], back: "14:33", postponeLeft: 2, postpone: {}))
     let n = OverlayClock(); n.time = "1:00"

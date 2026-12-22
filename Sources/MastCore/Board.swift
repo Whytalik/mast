@@ -26,7 +26,8 @@ public func hosts(from text: String) -> [String] {
 }
 
 /// Events of the next 24 hours, soonest first. `due` is the next break, nil if the timer is not running.
-public func boardEvents(_ c: MastConfig, now: Date, due: Date?, calendar: Calendar = .current) -> [BoardEvent] {
+/// `offUntil`: blocking is off until then, so nothing opens, closes or falls asleep before.
+public func boardEvents(_ c: MastConfig, now: Date, due: Date?, offUntil: Date? = nil, calendar: Calendar = .current) -> [BoardEvent] {
     guard c.setupDone else { return [] }
     let start = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60)
     let times = (0...1440).map { start.addingTimeInterval(Double($0) * 60) }
@@ -66,6 +67,10 @@ public func boardEvents(_ c: MastConfig, now: Date, due: Date?, calendar: Calend
             }
             t = t.addingTimeInterval(Double(c.work + c.rest) * 60)
         }
+    }
+    if let off = offUntil, off > now {
+        events.removeAll { $0.date < off && $0.kind != .rest && $0.kind != .free }
+        events.append(BoardEvent(date: off, kind: .close, title: "Blocks and breaks", detail: "Back on", until: nil, id: "blocking"))
     }
     let order: [BoardEvent.Kind] = [.warning, .rest, .free, .open, .close, .night, .morning]
     return events.sorted { ($0.date, order.firstIndex(of: $0.kind)!) < ($1.date, order.firstIndex(of: $1.kind)!) }

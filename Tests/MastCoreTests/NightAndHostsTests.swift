@@ -13,6 +13,16 @@ final class NightAndHostsTests: XCTestCase {
         XCTAssertFalse(n.postpone(at: 1330))
     }
 
+    func testBlockingOffKeepsTheNightAwayAndThenGivesAMinute() {
+        var n = NightState.begin(id: "x", now: 1000, natural: true, openWork: false)
+        n.rest(until: 5000)
+        XCTAssertFalse(n.enforcing(at: 5059))
+        XCTAssertTrue(n.enforcing(at: 5060))
+        n.rest(until: 4000)
+        XCTAssertEqual(n.pausedUntil, 5000)
+        XCTAssertEqual(n.left, 2)
+    }
+
     func testBootAtNightClosesAtOnce() {
         var n = NightState.begin(id: "x", now: 1000, natural: false, openWork: false)
         XCTAssertTrue(n.enforcing(at: 1000))

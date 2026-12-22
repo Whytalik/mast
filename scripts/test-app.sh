@@ -53,5 +53,5 @@ grep -hE '^(ok|FAIL)' "$T"/*/out
 rm -rf "$ROOT/build/live"; mkdir -p "$ROOT/build/live"; cp "$T"/*/shots/*.png "$ROOT/build/live/" 2>/dev/null
 for s in $ALL; do cp "$T/$s/out" "$ROOT/build/live/$s.log"; done
 locked && echo "The screen was locked during the run: failures may come from that."
-N=$(cat "$T"/*/out | grep -c '^ok'); W=0; for s in $ALL; do case $s in window) W=$((W+15)) ;; apps) W=$((W+18)) ;; access) W=$((W+6)) ;; esac; done
+N=$(cat "$T"/*/out | grep -c '^ok'); W=0; for s in $ALL; do case $s in window) W=$((W+18)) ;; apps) W=$((W+18)) ;; access) W=$((W+6)) ;; esac; done
 echo "$N of $W passed"; [ "$N" -eq "$W" ]
