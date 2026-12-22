@@ -1,0 +1,38 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org).
+
+## 1.0.0 (unreleased)
+
+The first release: breaks, blocked sites and apps, and a night time in one app, held in place by a system service.
+
+### Breaks
+
+- Work and break lengths of your own, 50 and 10 minutes to begin with, on the days you choose. Every break has a small exercise.
+- Two postponements of 5 minutes, no close button. The break covers every display.
+- Waits for calls, however long. Counts time away from the Mac as a break. Pauses video and music.
+
+### Blocked sites and apps
+
+- Groups of sites and apps with an icon, days and open hours, and a daily free time.
+- Sites are closed for the whole Mac through `/etc/hosts`, with their usual subdomains; a policy for Chrome, Edge, Brave, Vivaldi, Chromium and Arc covers all of them.
+- About 80,000 adult sites behind one switch.
+- DNS over HTTPS in these browsers and Firefox, and iCloud Private Relay, are turned off, because they would go around the blocks.
+- Apps sleep instead of being closed: hidden, stopped, and woken with everything in them.
+
+### Night
+
+- Listed apps sleep during the hours you choose. A hint 5 minutes before, a ticket in the corner for the last minute, 5 more minutes twice. Off by default.
+
+### PIN and setup
+
+- A PIN locks the settings. A forgotten one resets after 24 hours, or with an administrator password on a Mac set up for someone else.
+- Nothing is limited until a three-step setup is finished.
+- Overview of the next 24 hours and of the breaks this week, and a panel in the menu bar.
+
+### Known limits
+
+- An administrator can undo everything. A VPN or an unlisted browser may get around the blocks.
+- Homebrew builds Mast on your Mac; there is no notarized download.
+- English only.
+- Some things have not been tried in real use yet, among them muted calls and several browsers.

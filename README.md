@@ -1,0 +1,200 @@
+<p align="center">
+  <img src="docs/assets/readme/icon.png" width="128" alt="Mast icon: a mast with a sail and a yellow rope around it">
+</p>
+
+<h1 align="center">Mast</h1>
+
+<p align="center">
+  Regular breaks, closed sites and a quiet night for your Mac.<br>
+  Decide once, in a calm moment. Mast holds you to it.
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#what-it-does">Features</a> ·
+  <a href="#private-by-default">Privacy</a> ·
+  <a href="#limits">Limits</a> ·
+  <a href="docs/TROUBLESHOOTING.md">Troubleshooting</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Whytalik/mast/actions/workflows/build.yml"><img src="https://github.com/Whytalik/mast/actions/workflows/build.yml/badge.svg?branch=main" alt="Build status"></a>
+  <a href="#what-you-need"><img src="https://img.shields.io/badge/macOS-14.2%2B-black" alt="macOS 14.2 or later"></a>
+  <a href="Package.swift"><img src="https://img.shields.io/badge/Swift-no%20dependencies-F0C850" alt="Swift, no dependencies"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/tour.gif" width="840" alt="The Mast window: the next 24 hours, groups of blocked sites and apps, the night, and the break screen">
+</p>
+
+Odysseus had himself tied to the mast before the sirens began to sing. Mast works the same way: you agree on the limits in advance, and a system service keeps them when you would rather not. Breaks, blocked sites and apps, and a night time, in one free app.
+
+## What it does
+
+### Breaks
+
+<p align="center">
+  <img src="docs/assets/readme/break.png" width="640" alt="Break screen: a dark ticket with a countdown, a small exercise and the time to come back">
+</p>
+
+- **A real break.** After 50 minutes of work, 10 minutes with the screen covered and one small exercise to do. Both lengths and the days of the week are yours to set.
+- **Two postponements,** 5 minutes each. There is no close button.
+- **Never in the middle of a call.** Mast waits as long as the call takes. It is built to recognise Zoom, Teams, Webex and FaceTime even when you are muted, chats such as Slack and Discord, and calls in the browser.
+- **Knows when you were away.** If you have already left the Mac for as long as a break, the countdown starts again.
+- **Pauses your video or music** and resumes it afterwards.
+- **Dark at all hours.** A break in the evening does not light up the room.
+
+### Blocked sites and apps
+
+<p align="center">
+  <img src="docs/assets/readme/group.png" width="480" alt="An open group with its sites, apps and hours">
+</p>
+
+- **Groups.** Put sites and apps that belong together in one group. They close and open together.
+- **The whole Mac at once.** Sites are blocked through `/etc/hosts`, not by a browser extension. In Chrome, Edge, Brave, Vivaldi, Chromium and Arc a browser policy also covers all their subdomains.
+- **Apps sleep, they are not closed.** An open app is hidden and stopped with everything in it, unsaved text included, and wakes when its group opens.
+- **Open hours.** A group can open during your daily free time, at hours of its own, or on some days of the week.
+- **Adult sites.** One switch for a list of about 80,000. The best known ones are also covered with all their subdomains by the browser policy; in Firefox, that takes effect after a restart of the browser.
+
+### Night
+
+<p align="center">
+  <img src="docs/assets/readme/night.png" width="640" alt="Night settings: hours, evenings and the apps that sleep">
+</p>
+
+- **Listed apps sleep until morning.** Browsers, chats, games: you choose the apps, the hours and the evenings. Off by default.
+- **Warned in time.** A hint 5 minutes before, then a small ticket in the corner for the last minute, with 5 more minutes to ask for, twice.
+- **Your work stays.** What was open in the evening is there in the morning.
+
+<p align="center">
+  <img src="docs/assets/readme/night-ticket.png" width="300" alt="A ticket in the corner: night in one minute, with a button for 5 more minutes">
+</p>
+
+### PIN
+
+<p align="center">
+  <img src="docs/assets/readme/pin.png" width="240" alt="PIN pad">
+</p>
+
+- **Give it to someone you trust,** and you cannot change the limits on impulse.
+- **Forgotten?** It resets after 24 hours, long enough for the impulse to pass.
+- **For a child's Mac,** choose "For someone else" at the first launch. Then only an administrator can reset the PIN.
+
+### In the menu bar
+
+<p align="center">
+  <img src="docs/assets/readme/menu.png" width="260" alt="Menu bar panel: time until the break and what comes next">
+</p>
+
+The countdown and what comes next, one click away.
+
+## Install
+
+```
+brew install whytalik/tap/mast
+mast-setup install
+```
+
+Homebrew builds Mast on your Mac. The second command puts it in place and asks for an administrator password, because the part that blocks runs as a system service.
+
+Then open Mast. **Nothing is limited until you finish a short setup:** who the Mac is for, which sites close, and what the day looks like.
+
+<p align="center">
+  <img src="docs/assets/readme/setup.png" width="640" alt="Second step of the setup: which sites should close, next to a preview of the next 24 hours">
+</p>
+
+### Update
+
+```
+brew upgrade mast
+mast-setup install
+```
+
+Your settings stay. Without the second command the old version keeps running.
+
+### Uninstall
+
+```
+mast-setup uninstall
+brew uninstall mast
+```
+
+In this order, because Homebrew alone cannot remove the system service. If you have already removed the package, run `sudo bash "/Library/Application Support/Mast/uninstall.sh"`.
+
+## Private by default
+
+Mast makes no network requests. No account, no analytics, no update check. There is no networking in the code, and there are no third-party packages that could add some.
+
+To notice a call, it looks at which app uses the microphone and whether a camera is on. It never records sound or picture.
+
+<details>
+<summary><strong>What it changes on your Mac</strong></summary>
+
+| Where | What |
+|---|---|
+| `/Applications/Mast.app` | the app, started for every user |
+| `/Library/Application Support/Mast/` | the service, your settings, and the PIN as a PBKDF2 hash that only root can read |
+| `/Library/LaunchDaemons/app.mast.blockd.plist`<br>`/Library/LaunchAgents/app.mast.agent.plist` | start at boot and at login |
+| `/etc/hosts` | a section between the `mast-blocks` markers. It also turns off iCloud Private Relay, which would let Safari around the blocks |
+| `/Library/Managed Preferences/` | policies for Chrome, Edge, Brave, Vivaldi, Chromium and Arc: DNS over HTTPS off, closed sites blocked with all subdomains |
+| `/Library/Preferences/org.mozilla.firefox.plist` | policies for Firefox: DNS over HTTPS off, the best known adult sites blocked with all subdomains |
+| `/Users/Shared/mast-*.json` | the timer, and requests from the app to the service |
+| `~/Library/Logs/Mast.log` | the log |
+
+`mast-setup uninstall` removes all of it except the logs and each user's own app preferences. Policies and hosts entries that are not from Mast stay as they are.
+
+</details>
+
+## What you need
+
+- macOS 14.2 or later
+- An administrator password for the installation
+- Xcode Command Line Tools, which Homebrew needs anyway
+
+## Limits
+
+What Mast cannot do:
+
+- **An administrator can undo everything.** For real protection, use a standard account every day and leave the administrator password with the person who holds the PIN.
+- **A VPN, a proxy or an unlisted browser** may resolve names on its own and get around the blocks.
+- **Safari and Firefox** close your own sites with the usual subdomains only (`www`, `m`, `mobile`, `old` and a few more). Add others by hand.
+- **The same content at another address** is not blocked until you add that address.
+- **All users of the Mac share the limits.**
+- **A user can stop their own menu bar app** from the terminal. Breaks end then; closed sites and sleeping apps do not depend on it.
+- **A sleeping app loses its connections,** so a download in it stops.
+- **An app is recognised by its bundle identifier.** A copy with a changed one is not recognised.
+
+## When something misbehaves
+
+[Troubleshooting](docs/TROUBLESHOOTING.md) covers a site that still opens, a browser "managed by your organization", breaks that do not come, and more. If it does not help, [open an issue](https://github.com/Whytalik/mast/issues/new/choose).
+
+## Build it yourself
+
+```
+git clone https://github.com/Whytalik/mast.git
+cd mast
+./scripts/build.sh
+./scripts/install.sh
+```
+
+No Xcode project, no packages to fetch. To remove it, run `./scripts/uninstall.sh`.
+
+## Documentation
+
+| | |
+|---|---|
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | common problems and their fixes |
+| [Architecture](docs/architecture.md) | how the parts fit together, the rules, and why it was built this way |
+| [Design system](DESIGN.md) | colors, type, controls and words |
+| [Contributing](CONTRIBUTING.md) | build, tests, commits |
+| [Security](SECURITY.md) | how to report a problem privately |
+
+## Acknowledgements
+
+The list of adult sites comes from [StevenBlack/hosts](https://github.com/StevenBlack/hosts) and the lists it merges, see [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## License
+
+[MIT](LICENSE)
