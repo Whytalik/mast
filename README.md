@@ -5,8 +5,8 @@
 <h1 align="center">Mast</h1>
 
 <p align="center">
-  Regular breaks, closed sites and a quiet night for your Mac.<br>
-  Decide once, in a calm moment. Mast holds you to it.
+  <strong>Decide once, in a calm moment. Mast holds you to it.</strong><br>
+  Work breaks, blocked sites and apps, and a quiet night, in one free Mac app.
 </p>
 
 <p align="center">
@@ -29,66 +29,58 @@
   <img src="docs/assets/readme/tour.gif" width="840" alt="The Mast window: the next 24 hours, groups of blocked sites and apps, the night, and the break screen">
 </p>
 
-Odysseus had himself tied to the mast before the sirens began to sing. Mast works the same way: you agree on the limits in advance, and a system service keeps them when you would rather not. Breaks, blocked sites and apps, and a night time, in one free app.
+Odysseus had himself tied to the mast before the sirens began to sing. Mast works the same way: you agree on the limits in advance, and a system service keeps them when you would rather not.
+
+| Breaks | Blocks | Night |
+|---|---|---|
+| The screen is covered for 10 minutes after 50 minutes of work. Calls are never interrupted. | Sites and apps close together, at the hours you choose, for the whole Mac. | Listed apps sleep until morning, with your unsaved work inside. |
 
 ## What it does
 
-### Breaks
+### Breaks that really happen
 
 <p align="center">
-  <img src="docs/assets/readme/break.png" width="640" alt="Break screen: a dark ticket with a countdown, a small exercise and the time to come back">
+  <img src="docs/assets/readme/break.png" width="760" alt="Break screen: a dark ticket with a countdown, a small exercise and the time to come back">
 </p>
 
-- **A real break.** After 50 minutes of work, 10 minutes with the screen covered and one small exercise to do. Both lengths and the days of the week are yours to set.
-- **Two postponements,** 5 minutes each. There is no close button.
-- **Never in the middle of a call.** Mast shows that it sees the call, and in which app, and waits as long as it takes. It is built to recognise Zoom, Teams, Webex and FaceTime even when you are muted, chats such as Slack and Discord, and calls in the browser.
-- **Knows when you were away.** If you have already left the Mac for as long as a break, the countdown starts again.
-- **Pauses your video or music** and resumes it afterwards.
-- **Dark at all hours.** A break in the evening does not light up the room.
+- **A covered screen and one small exercise.** Set the length of work and break, and the days of the week. You can postpone twice, by 5 minutes. There is no close button.
+- **Never in the middle of a call.** Mast shows that it sees the call, and in which app, and waits as long as it takes, also when you are muted. It is built for Zoom, Teams, Webex, FaceTime, Slack, Discord and calls in the browser.
+- **It notices when you were away.** If you have already left the Mac for as long as a break, the countdown starts again.
+- **Video and music pause** and go on afterwards.
+- **Dark at all hours,** so a late break does not light up the room.
 
-### Blocked sites and apps
+### Sites and apps, closed together
 
 <p align="center">
-  <img src="docs/assets/readme/group.png" width="480" alt="An open group with its sites, apps and hours">
+  <img src="docs/assets/readme/group.png" width="640" alt="An open group with its sites, apps and hours">
 </p>
 
-- **Groups.** Put sites and apps that belong together in one group. They close and open together.
+- **One group, one rule.** Put YouTube and the TV app into one group, and they close and open together: during your free time, at hours of their own, or only on some days.
 - **The whole Mac at once.** Sites are blocked through `/etc/hosts`, not by a browser extension. For groups that are closed at all hours, a policy in Chrome, Edge, Brave, Vivaldi, Chromium and Arc also covers every subdomain.
 - **Apps sleep, they are not closed.** An open app is hidden and stopped with everything in it, unsaved text included, and wakes when its group opens.
-- **Open hours.** A group can open during your daily free time, at hours of its own, or on some days of the week.
-- **Adult sites.** One switch for a list of about 80,000. The best known ones are also covered with all their subdomains by the browser policy; in Firefox, that takes effect after a restart of the browser.
+- **Adult sites** have one switch and a list of about 80,000. The best known ones are also covered with all their subdomains by the browser policy; Firefox needs a restart for that.
 
-### Night
+### A quiet night
 
 <p align="center">
-  <img src="docs/assets/readme/night.png" width="640" alt="Night settings: hours, evenings and the apps that sleep">
+  <img src="docs/assets/readme/night.png" width="760" alt="Night settings: hours, evenings and the apps that sleep">
 </p>
 
-- **Listed apps sleep until morning.** Browsers, chats, games: you choose the apps, the hours and the evenings. Off by default.
-- **Warned in time.** A hint 5 minutes before, then a small ticket in the corner for the last minute, with 5 more minutes to ask for, twice.
+- **Browsers, chats, games:** you choose the apps, the hours and the evenings. Off until you switch it on.
+- **No surprise.** A hint comes 5 minutes before, then a small ticket in the corner counts down the last minute. You can ask for 5 more minutes, twice.
 - **Your work stays.** What was open in the evening is there in the morning.
 
-<p align="center">
-  <img src="docs/assets/readme/night-ticket.png" width="300" alt="A ticket in the corner: night in one minute, with a button for 5 more minutes">
-</p>
-
-### PIN
+### Always at hand, hard to talk round
 
 <p align="center">
-  <img src="docs/assets/readme/pin.png" width="240" alt="PIN pad">
+  <img src="docs/assets/readme/menu.png" width="32%" alt="Menu bar panel: time until the break, the call that is going on, and what comes next">
+  <img src="docs/assets/readme/ticket.png" width="32%" alt="A ticket in the corner: night in one minute, with a button for 5 more minutes">
+  <img src="docs/assets/readme/pin.png" width="32%" alt="PIN pad">
 </p>
 
-- **Give it to someone you trust,** and you cannot change the limits on impulse.
-- **Forgotten?** It resets after 24 hours, long enough for the impulse to pass.
+- **In the menu bar:** the countdown and what comes next, one click away.
+- **A PIN for the settings.** Give it to someone you trust, and you cannot change the limits on impulse. If it is forgotten, it resets after 24 hours, long enough for the impulse to pass.
 - **For a child's Mac,** choose "For someone else" at the first launch. Then only an administrator can reset the PIN.
-
-### In the menu bar
-
-<p align="center">
-  <img src="docs/assets/readme/menu.png" width="260" alt="Menu bar panel: time until the break and what comes next">
-</p>
-
-The countdown and what comes next, one click away.
 
 ## Install
 
@@ -102,7 +94,7 @@ Homebrew builds Mast on your Mac. The second command puts it in place and asks f
 Then open Mast. **Nothing is limited until you finish a short setup:** who the Mac is for, which sites close, and what the day looks like.
 
 <p align="center">
-  <img src="docs/assets/readme/setup.png" width="640" alt="Second step of the setup: which sites should close, next to a preview of the next 24 hours">
+  <img src="docs/assets/readme/setup.png" width="760" alt="Second step of the setup: which sites should close, next to a preview of the next 24 hours">
 </p>
 
 ### Update
@@ -153,6 +145,32 @@ To notice a call, it looks at which app uses the microphone and whether a camera
 - An administrator password for the installation
 - Xcode Command Line Tools, which Homebrew needs anyway
 
+## Questions
+
+<details>
+<summary><strong>Can I lose work when an app goes to sleep?</strong></summary>
+
+No. The app is stopped, not closed, and goes on where it was. Only its connections drop, so a download in it stops. An app you try to open while it should sleep is refused at once, before there is anything to lose.
+</details>
+
+<details>
+<summary><strong>Why does it need an administrator password?</strong></summary>
+
+Blocking sites for the whole Mac and stopping apps needs a system service. The password is asked for when you install, update or remove Mast, and to reset a PIN on a Mac set up for someone else.
+</details>
+
+<details>
+<summary><strong>Why does my browser say it is managed by an organization?</strong></summary>
+
+Mast sets a browser policy, so that sites cannot get around the blocks. No organization is involved, and the policy goes away when you remove Mast.
+</details>
+
+<details>
+<summary><strong>Can I just switch it off?</strong></summary>
+
+Without a PIN, yes, in the settings. With a PIN, whoever holds it decides. An administrator can always remove Mast.
+</details>
+
 ## Limits
 
 What Mast cannot do:
@@ -184,13 +202,13 @@ No Xcode project, no packages to fetch. To remove it, run `./scripts/uninstall.s
 
 ## Documentation
 
-| | |
+| Document | What is in it |
 |---|---|
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | common problems and their fixes |
-| [Architecture](docs/architecture.md) | how the parts fit together, the rules, and why it was built this way |
-| [Design system](DESIGN.md) | colors, type, controls and words |
-| [Contributing](CONTRIBUTING.md) | build, tests, commits |
-| [Security](SECURITY.md) | how to report a problem privately |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Common problems and their fixes |
+| [Architecture](docs/architecture.md) | How the parts fit together, the rules, and why it was built this way |
+| [Design system](DESIGN.md) | Colors, type, controls and words |
+| [Contributing](CONTRIBUTING.md) | Build, tests, commits |
+| [Security](SECURITY.md) | How to report a problem privately |
 
 ## Acknowledgements
 

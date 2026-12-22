@@ -68,5 +68,48 @@ import SwiftUI
         }
     }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.ground))
     shot("icon", NSSize(width: 1024, height: 1024), AppIcon())
+
+    // For the README: the same screens as windows on a backdrop, so that they stand out from a dark page.
+    let page = NSSize(width: 1120, height: 780)
+    func window(_ v: some View) -> some View { v.frame(width: 960, height: 640).modifier(WindowFrame()) }
+    func opened(_ t: Tab) -> AppModel { let m = model(t, pin: true); m.sessionPin = "0000"; return m }
+    let talking = model(.overview, pin: true); talking.clock.call = "On a call in Google Chrome"
+    shot("readme-overview", page, Backdrop { window(MainView(model: talking)) })
+    shot("readme-blocks", page, Backdrop { window(MainView(model: opened(.sites))) })
+    shot("readme-night", page, Backdrop { window(MainView(model: opened(.night))) })
+    shot("readme-break", page, BreakScreen(clock: c, exercise: exercises[4], back: "14:33", postponeLeft: 2, postpone: {}))
+    shot("readme-group", NSSize(width: 860, height: 860), Backdrop {
+        HStack(alignment: .top) { SitesView(model: model(.sites), open: [0]).frame(width: 612) }.padding(28).frame(height: 730).background(Ink.ground).modifier(WindowFrame(buttons: false)) })
+    shot("readme-setup", page, Backdrop {
+        let m = model(.overview); m.saved.setupDone = false; m.draft.setupDone = false
+        return window(ZStack { Ink.ground; OnboardingView(model: m, step: 1) }) })
+    let tile = NSSize(width: 400, height: 480), locked = model(.settings, pin: true)
+    shot("readme-menu", tile, Backdrop { MenuPanelView(model: talking, takeBreak: {}, open: {}).scaleEffect(0.95) })
+    shot("readme-ticket", tile, Backdrop { NightTicket(clock: n, to: "06:00", left: 2, postpone: {}).frame(width: 360, height: 130) })
+    shot("readme-pin", tile, Backdrop { PinSheet(model: locked, mode: .enter).frame(width: 290, height: 428).clipShape(RoundedRectangle(cornerRadius: Radius.pass)) })
     UserDefaults.standard.set(kept, forKey: "tab")
+}
+
+/// The sea at night, quiet enough to stay behind a window.
+private struct Backdrop<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x33445C), Color(hex: 0x1C2635)], startPoint: .top, endPoint: .bottom)
+            content
+        }
+    }
+}
+
+private struct WindowFrame: ViewModifier {
+    var buttons = true
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .topLeading) {
+                if buttons { HStack(spacing: 8) { ForEach([0xFF5F57, 0xFEBC2E, 0x28C840] as [UInt32], id: \.self) { Circle().fill(Color(hex: $0)).frame(width: 12, height: 12) } }.padding(12) }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.14)))
+            .shadow(color: .black.opacity(0.45), radius: 24, y: 14)
+    }
 }
