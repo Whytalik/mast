@@ -164,6 +164,7 @@ What Mast cannot do:
 - **All users of the Mac share the limits.**
 - **A user can stop their own menu bar app** from the terminal. Breaks end then; closed sites and sleeping apps do not depend on it.
 - **A sleeping app loses its connections,** so a download in it stops.
+- **An app in full screen** stays in view when it falls asleep, until you switch to another desktop. It does not respond.
 - **An app is recognised by its bundle identifier.** A copy with a changed one is not recognised.
 
 ## When something misbehaves
