@@ -1,0 +1,52 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/build.sh
+      - run: swift test
+      - run: ./scripts/test-daemon.sh
+      - run: for f in scripts/*.sh; do bash -n "$f" || exit 1; done
+
+  # The formula as people get it: installed by Homebrew, set up as root, and removed again.
+  formula:
+    runs-on: macos-15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the formula of this commit into a tap
+        run: |
+          V=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
+          A="$RUNNER_TEMP/mast-$V.tar.gz"
+          git archive --format=tar.gz --prefix="mast-$V/" -o "$A" HEAD
+          brew tap-new --no-git whytalik/ci
+          F="$(brew --repository whytalik/ci)/Formula/mast.rb"
+          sed -E -e "s|^  url .*|  url \"file://$A\"|" \
+                 -e "s|^  sha256 .*|  sha256 \"$(shasum -a 256 "$A" | cut -d' ' -f1)\"|" packaging/mast.rb > "$F"
+          cat "$F"
+          brew trust whytalik/ci || true   # newer Homebrew asks for it, older has no such command
+      - run: brew install --build-from-source whytalik/ci/mast
+      - run: brew test whytalik/ci/mast
+      - run: brew style packaging/mast.rb
+      - name: Set up
+        run: |
+          sudo "$(brew --prefix)/bin/mast-setup" install
+          sleep 5
+          pgrep -x blockd
+          test -f "/Library/Application Support/Mast/blocks.json"
+          test -d /Applications/Mast.app
+      - name: Remove
+        run: |
+          sudo "$(brew --prefix)/bin/mast-setup" uninstall
+          if pgrep -x blockd; then echo "the daemon still runs"; exit 1; fi
+          if [ -e "/Library/Application Support/Mast" ] || [ -e /Applications/Mast.app ]; then echo "files are left"; exit 1; fi
+          if grep -n mast-blocks /etc/hosts; then echo "the hosts section is left"; exit 1; fi
