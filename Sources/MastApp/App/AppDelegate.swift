@@ -210,9 +210,14 @@ let openRequest = Notification.Name("app.mast.open")
         let ns = nightStatus()
         let down = config.setupDone && ns.isEmpty && now.timeIntervalSince(startedAt) > 20
         if model.serviceDown != down { model.serviceDown = down }
+        let off = (ns["offUntil"] as? Double).map { Date(timeIntervalSince1970: $0) }
+        if model.offUntil != off {
+            log(off.map { "blocking off until " + hhmm($0) } ?? "blocking is back")
+            model.offUntil = off
+        }
         let night = ns["active"] as? Bool ?? false
         let free = config.setupDone && config.isFree(now)
-        let runs = config.breaksRun(at: now) && !night
+        let runs = config.breaksRun(at: now) && !night && off == nil   // no break in the open hour; the work time starts again after it
         if let end = breakEnd {
             if now >= end {
                 let real = !demo
@@ -264,7 +269,8 @@ let openRequest = Notification.Name("app.mast.open")
             let t = clock(end.timeIntervalSince(now))
             if overlay.time != t { overlay.time = t }
             (time, caption, title) = (t, "of your break left", t)
-        } else if night { (time, caption, title) = (nightEnd, "is when the night ends", "night") }
+        } else if let off = model.offUntil { (time, caption, title) = (hhmm(off), "is when limits are back", "open") }
+        else if night { (time, caption, title) = (nightEnd, "is when the night ends", "night") }
         else if free {
             let t = freeEnd(now).map(hhmm) ?? ""
             (time, caption, title) = (t, "is when free time ends", "free")
@@ -274,10 +280,10 @@ let openRequest = Notification.Name("app.mast.open")
         // during a call the time does not matter: the break waits
         let calling = config.setupDone && breakEnd == nil && model.clock.call != nil && prefs.bool(forKey: "deferCalls")
         item?.button?.title = calling ? " call" : " " + title
-        let icon = calling ? "call" : night ? "night" : "day"
+        let icon = calling ? "call" : night && model.offUntil == nil ? "night" : "day"
         if shownIcon != icon {
             shownIcon = icon
-            item?.button?.image = calling ? NSImage(systemSymbolName: "phone.fill", accessibilityDescription: "Mast") : menuBarIcon(night: night)
+            item?.button?.image = calling ? NSImage(systemSymbolName: "phone.fill", accessibilityDescription: "Mast") : menuBarIcon(night: icon == "night")
         }
         if model.clock.time != time { model.clock.time = time }
         let part = !config.setupDone || night || free || !(runs || breakEnd != nil) ? 0
@@ -288,10 +294,10 @@ let openRequest = Notification.Name("app.mast.open")
         let waits = runs && !free && breakEnd == nil && prefs.bool(forKey: "deferCalls")
         if model.clock.callWaits != waits { model.clock.callWaits = waits }
 
-        let minute = Int(now.timeIntervalSince1970 / 60), key = "\(minute) \(runs) \(Int(due.timeIntervalSince1970 / 60)) \(config.hashKey)"
+        let minute = Int(now.timeIntervalSince1970 / 60), key = "\(minute) \(runs) \(Int(due.timeIntervalSince1970 / 60)) \(config.hashKey) \(model.offUntil?.timeIntervalSince1970 ?? 0)"
         if key != boardKey {
             boardKey = key
-            let e = boardEvents(config, now: now, due: runs && breakEnd == nil ? due : nil)
+            let e = boardEvents(config, now: now, due: breakEnd != nil ? nil : model.offUntil?.addingTimeInterval(work) ?? (runs ? due : nil), offUntil: model.offUntil)
             if e != model.events { model.events = e }
             let h = (shared.object(forKey: "history") as? [String: Int]) ?? [:]
             if h != model.history { model.history = h }
@@ -379,9 +385,13 @@ let openRequest = Notification.Name("app.mast.open")
         apps.count > 2 ? "\(apps[0].name) and \(apps.count - 1) more" : apps.map(\.name).joined(separator: " and ")
     }
 
+    /// Is blocking turned off at this moment?
+    func isOff(_ t: Date) -> Bool { model.offUntil.map { t < $0 } ?? false }
+
     func handleGroups(_ now: Date) {
-        let closed = config.blockedApps(at: now), ids = Set(closed.map(\.id))
-        let soon = config.blockedApps(at: now.addingTimeInterval(300)).filter { !ids.contains($0.id) }
+        let later = now.addingTimeInterval(300)
+        let closed = isOff(now) ? [] : config.blockedApps(at: now), ids = Set(closed.map(\.id))
+        let soon = (isOff(later) ? [] : config.blockedApps(at: later)).filter { !ids.contains($0.id) }
         let fresh = soon.filter { !warnedApps.contains($0.id) }
         if !fresh.isEmpty {
             let r = running(fresh)
@@ -441,7 +451,8 @@ let openRequest = Notification.Name("app.mast.open")
 
     func handleNight(_ ns: [String: Any], _ now: Date) {
         let n = config.night
-        let soon = n.active(at: now.addingTimeInterval(300)) && !n.active(at: now)
+        let later = now.addingTimeInterval(300)
+        let soon = n.active(at: later) && !isOff(later) && (!n.active(at: now) || isOff(now))
         if soon && !nightWarned { showToast("Night in 5 min.") }
         nightWarned = soon
 

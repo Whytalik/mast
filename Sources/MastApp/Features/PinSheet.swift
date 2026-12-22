@@ -10,11 +10,13 @@ struct PinSheet: View {
     @FocusState private var focused: Bool
 
     private var title: String {
-        switch mode { case .enter: "Enter the PIN"; case .remove: "Remove the PIN?"; case .create: first == nil ? "New PIN" : "Repeat the PIN" }
+        switch mode { case .enter, .disable: "Enter the PIN"; case .remove: "Remove the PIN?"; case .create: first == nil ? "New PIN" : "Repeat the PIN" }
     }
+    private var asks: Bool { mode == .enter || mode == .disable }
     private var hint: String {
         switch mode {
         case .enter: model.resetAt == nil ? "Settings stay open until you close the window." : "A reset is on its way. The PIN still works."
+        case .disable: "Everything opens for an hour, and no breaks come."
         case .remove: "Anyone at this Mac will be able to change the limits."
         case .create: "4 to 8 digits."
         }
@@ -41,10 +43,10 @@ struct PinSheet: View {
                             GridRow { ForEach(row, id: \.self) { key($0) } }
                         }
                     }
-                    if mode == .enter && model.guarded {
+                    if asks && model.guarded {
                         Button("Forgot it? Reset as an administrator") { Task { if await model.adminReset() { model.sheet = nil } else { note = model.error; model.error = nil } } }
                             .buttonStyle(.plain).font(Face.text()).underline()
-                    } else if mode == .enter && model.resetAt == nil {
+                    } else if asks && model.resetAt == nil {
                         Button("Forgot it? Reset in 24 hours") { Task { await model.forgotPin(); note = model.error ?? "The PIN will be removed in 24 hours. Limits stay until then." } }
                             .buttonStyle(.plain).font(Face.text()).underline()
                     }
@@ -79,8 +81,8 @@ struct PinSheet: View {
         guard digits.count >= 4 else { return }
         let entered = digits; digits = ""
         Task {
-            if mode == .enter {
-                if await model.unlock(entered) { model.sheet = nil } else { note = model.error; model.error = nil }
+            if asks {
+                if await mode == .enter ? model.unlock(entered) : model.disableBlocking(entered) { model.sheet = nil } else { note = model.error; model.error = nil }
             } else if first == nil { first = entered }
             else if first != entered { first = nil; note = "The PINs did not match. Start again." }
             else if await model.setPin(entered) { model.sheet = nil } else { first = nil; note = model.error; model.error = nil }

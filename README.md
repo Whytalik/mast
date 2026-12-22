@@ -84,6 +84,7 @@ Odysseus had himself tied to the mast before the sirens began to sing. Mast work
 
 - **In the menu bar:** the countdown and what comes next, one click away. During a call it says "call" instead of the time.
 - **A PIN for the settings.** Give it to someone you trust, and you cannot change the limits on impulse. If it is forgotten, it resets after 24 hours, long enough for the impulse to pass.
+- **A way out for an hour.** "Disable blocking" opens every site and app, also at night, and holds back the breaks. It needs the PIN if there is one, cannot be made longer while it lasts, and everything closes again by itself. A browser may take up to 15 minutes to notice.
 - **For a child's Mac,** choose "For someone else" at the first launch. Then only an administrator can reset the PIN.
 
 ## Install

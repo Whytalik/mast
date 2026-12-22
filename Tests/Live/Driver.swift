@@ -87,6 +87,14 @@ import SwiftUI
         check("no third postponement", app.breakEnd != nil)
         app.breakEnd = Date()
         check("finished break is counted", await until(4) { app.doneToday == 1 && app.breakEnd == nil })
+
+        app.openWindow(); await nap(0.8)
+        guard let o = app.window else { return check("window opens again", false) }
+        await click(o, 150, 501); check("Disable blocking works without a PIN", await until(5) { m.offUntil != nil && !m.busy })
+        await nap(1.2); shot(o, "off"); let end = m.offUntil
+        await click(o, 150, 501); await nap(1.5); check("a second click changes nothing", m.offUntil == end && m.error == nil)
+        app.due = Date(); await nap(2.2)
+        check("no break in the open hour", app.breakEnd == nil && app.due.timeIntervalSinceNow > app.work - 5)
     }
 
     // What VoiceOver would meet: every control must have a name. And the Tab key must get around.

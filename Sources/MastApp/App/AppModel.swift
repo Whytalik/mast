@@ -17,7 +17,7 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
 }
 
 @MainActor final class AppModel: ObservableObject {
-    enum PinSheet { case enter, create, remove }
+    enum PinSheet { case enter, disable, create, remove }
 
     let clock = PassClock()
     @Published var saved = MastConfig(setupDone: false)
@@ -26,6 +26,7 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     @Published var resetAt: Date?
     @Published var guarded = false       // only an administrator resets a forgotten PIN
     @Published var serviceDown = false
+    @Published var offUntil: Date?       // blocking is turned off until then
     /// Set up for someone else, but the PIN was not chosen yet.
     @Published var pinExpected = UserDefaults.standard.bool(forKey: "pinExpected") { didSet { UserDefaults.standard.set(pinExpected, forKey: "pinExpected") } }
     @Published var sessionPin: String?
@@ -76,6 +77,8 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
         guard await run("check", ["pin": pin]) else { return false }
         sessionPin = pin; return true
     }
+    /// Everything opens for an hour. The PIN given here is not kept: the settings stay locked.
+    func disableBlocking(_ pin: String? = nil) async -> Bool { await run("disable", ["pin": pin ?? sessionPin ?? ""]) }
     func setPin(_ new: String) async -> Bool {
         var body: [String: Any] = ["pin": sessionPin ?? "", "new": new]
         if pinExpected { body["guarded"] = true }

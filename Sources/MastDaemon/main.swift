@@ -16,6 +16,7 @@ let adultPath = dir + "/adult.txt"
 let hostsPath = option("--hosts", "/etc/hosts")
 let policyDir = option("--policy-dir", "/Library/Managed Preferences")
 let nightGrace = Double(option("--grace", "60")) ?? 60   // time to save work; shorter in tests
+let offTime = Double(option("--off-time", "3600")) ?? 3600   // how long blocking can be turned off; shorter in tests
 let requestPath = option("--request", "/Users/Shared/mast-request.json")
 let resultPath = option("--result", "/Users/Shared/mast-result.json")
 let dry = args.contains("--dry")
@@ -76,6 +77,13 @@ func verify(_ attempt: String) -> String? {
     return fails >= 5 ? "Too many attempts. Locked for 15 min." : "Wrong PIN. Attempts left: \(5 - fails)."
 }
 
+// MARK: blocking turned off for an hour
+
+let offPath = dir + "/off.json"   // kept in a file, so that a restart does not cut the hour short
+var offUntil = readJSON(offPath)?["until"] as? Double ?? 0
+/// Never longer than the hour, also when the clock of the Mac was set back.
+func blockingOff(at now: Double) -> Bool { now < offUntil && offUntil - now <= offTime }
+
 // The request lies in a folder anyone can write to. Links are not followed, a pipe cannot make us wait,
 // and only a regular file of sensible size is read. Returns nil if there is no request at all.
 func takeRequest() -> [String: Any]? {
@@ -113,9 +121,15 @@ func handle(_ req: [String: Any]) {
         if var p = pin { p["resetAt"] = nil; pin = p; writeJSON(p, pinPath, mode: 0o600) }
         reply(nil)
     case "nightExtend":
-        guard nightState?.postpone(at: now) == true else { return reply("Postponing is not available.") }
+        guard !blockingOff(at: now), nightState?.postpone(at: now) == true else { return reply("Postponing is not available.") }
         saveNight()
         publishNight()
+        reply(nil)
+    case "disable":    // everything opens for an hour; it cannot be made longer while it lasts
+        if blockingOff(at: now) { return reply("Blocking is off already.") }
+        if let e = verify(given) { return reply(e) }
+        offUntil = now + offTime
+        writeJSON(["until": offUntil], offPath, mode: 0o600)
         reply(nil)
     case "check":
         reply(verify(given))
@@ -196,6 +210,7 @@ func publishNight() {
                "graceEnd": n.graceEnd, "pausedUntil": n.pausedUntil, "id": n.id, "to": cfg.to]
     }
     out["asleep"] = asleepIds.sorted()
+    if blockingOff(at: Date().timeIntervalSince1970) { out["offUntil"] = offUntil }
     if refused.at > 0 { out["refused"] = refused.id; out["refusedAt"] = refused.at }
     out["ts"] = Date().timeIntervalSince1970.rounded()
     writeJSON(out, nightPublicPath, mode: 0o644)
@@ -254,8 +269,9 @@ var gate = AppGate()
 func tickApps() {
     guard let c = readConfig() else { return }   // damaged for a moment: leave everything as it is
     let now = Date(), t = now.timeIntervalSince1970
-    var ids = gate.due(Set(c.blockedApps(at: now).map { $0.id.lowercased() }), now: t, grace: nightGrace)
-    if c.setupDone, c.night.active(at: now), nightState?.enforcing(at: t) == true { ids.formUnion(c.night.apps.map { $0.id.lowercased() }) }
+    let off = blockingOff(at: t)
+    var ids = gate.due(off ? [] : Set(c.blockedApps(at: now).map { $0.id.lowercased() }), now: t, grace: nightGrace)
+    if !off, c.setupDone, c.night.active(at: now), nightState?.enforcing(at: t) == true { ids.formUnion(c.night.apps.map { $0.id.lowercased() }) }
     ids.subtract(protectedApps)
     if t - leavingSince < 60 { ids = [] }
     asleepIds = ids
@@ -289,6 +305,7 @@ func tickNight() {
         nightState = .begin(id: id, now: now.timeIntervalSince1970, natural: natural, openWork: justEnabled || woken, grace: nightGrace)
         saveNight()
     }
+    if blockingOff(at: now.timeIntervalSince1970), let n = nightState, n.pausedUntil < offUntil { nightState?.rest(until: offUntil, grace: nightGrace); saveNight() }
 }
 
 // MARK: hosts
@@ -304,7 +321,7 @@ func applyHosts() {
     var plan: (domains: [String], adult: Bool) = ([], false)
     if !args.contains("--remove") {
         guard let c = readConfig() else { print("config not readable, leaving hosts as is"); return }
-        plan = (c.blockedDomains(at: Date()), c.adult && c.setupDone)
+        if !blockingOff(at: Date().timeIntervalSince1970) { plan = (c.blockedDomains(at: Date()), c.adult && c.setupDone) }
     }
     let inputs = plan.domains.joined(separator: " ") + "|\(plan.adult)|" + fileStamp(adultPath) + "|"
     if hostsKey == inputs + fileStamp(hostsPath) { return }
@@ -344,8 +361,9 @@ func popularAdult() -> [String] {
 func applyBrowserPolicies() {
     let c = readConfig()
     if c == nil && !args.contains("--remove") { return }
-    let adult = c.map { $0.adult && $0.setupDone } == true ? popularAdult() : []
-    let own = c?.alwaysBlockedSites ?? []
+    let off = blockingOff(at: Date().timeIntervalSince1970)
+    let adult = !off && c.map { $0.adult && $0.setupDone } == true ? popularAdult() : []
+    let own = off ? [] : c?.alwaysBlockedSites ?? []
     let sites = Array((own + adult.filter { !own.contains($0) }).prefix(900))   // browsers read 1000
     let changed = chromiumBrowsers.filter { applyBrowserPolicy($0, sites: sites) }
     // The preferences service of macOS keeps the old policy of a browser that has already run, until it is started
@@ -434,14 +452,16 @@ if args.contains("--once") || args.contains("--dry") || args.contains("--remove"
 var stopping: sig_atomic_t = 0
 signal(SIGTERM) { _ in stopping = 1 }
 signal(SIGINT) { _ in stopping = 1 }
-var counter = 0
+var counter = 0, wasOff = false
 while stopping == 0 {
     autoreleasepool {   // no run loop here, so nothing else frees temporary objects
         if let r = takeRequest(), !r.isEmpty { handle(r); slowCycle() }
         tickNight()
         tickApps()
         publishNight()
-        if counter % 20 == 0 { slowCycle() }
+        let off = blockingOff(at: Date().timeIntervalSince1970)
+        if counter % 20 == 0 || off != wasOff { slowCycle() }   // sites close again at once
+        wasOff = off
     }
     counter += 1
     Thread.sleep(forTimeInterval: 1)

@@ -89,5 +89,16 @@ guard() { new guard; start; sleep 1; ask '{"id":"1","op":"setPin","new":"1234","
   "$D" --reset-pin "${A[@]}"; ask '{"id":"4","op":"check"}'; ok "guarded pin: administrator resets it" '[ ! -e d/pin.json ] && grep -q "\"ok\" : true" res'
   cp d/blocks.json good; printf '{"free": [' > d/blocks.json; "$D" --once "${A[@]}" >/dev/null 2>&1; ok "damaged settings: last good ones come back" 'cmp -s good d/blocks.json'; }
 
-for s in fresh hosts pin junk nightboot nightlate group guard; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
-wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 40 ]
+# blocking turned off for a while: everything opens, a second request is refused, everything closes again
+off() { new off; bundle Plain.app test.mast.Off; run Plain.app; night 1 test.mast.Off; mv d/blocks.json.new d/blocks.json; A+=(--off-time 14); start; W=$!; sleep 6
+  asleep $P; A1=$?; ask '{"id":"1","op":"setPin","new":"1234"}'; ask '{"id":"2","op":"disable","pin":"0000"}'
+  ok "off: needs the PIN" '[ $A1 -eq 0 ] && grep -q "Wrong PIN" res && grep -q "0.0.0.0 instagram.com" hosts'
+  ask '{"id":"3","op":"disable","pin":"1234"}'; sleep 1.5; U=$(cat d/off.json)
+  ok "off: sites open" 'cmp -s hosts hosts0 && ! grep -q URLBlocklist pol/com.google.Chrome.plist'; ok "off: app awake, also at night" 'awake $P'
+  ask '{"id":"4","op":"disable","pin":"1234"}'; ok "off: cannot be made longer" 'grep -q "off already" res && [ "$U" = "$(cat d/off.json)" ]'
+  kill $W; sleep 1.2; start; sleep 1.5; ok "off: survives a restart" 'awake $P && cmp -s hosts hosts0'
+  sleep 11; ok "off: sites close again, app gets its grace" 'grep -q "0.0.0.0 instagram.com" hosts && awake $P'
+  sleep 8; ok "off: then asleep" 'asleep $P'; ask '{"id":"5","op":"disable","pin":"1234"}'; sleep 1.5; ok "off: works again afterwards" 'grep -q "\"ok\" : true" res && awake $P'; }
+
+for s in fresh hosts pin junk nightboot nightlate group guard off; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
+wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 48 ]

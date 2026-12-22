@@ -11,7 +11,7 @@ struct SitesView: View {
                 LockLine(model: model)
                 Group {
                     ForEach(model.draft.groups.indices, id: \.self) { i in
-                        GroupRow(group: $model.draft.groups[i], refuse: { model.error = $0 }, free: model.draft.free, expanded: open.contains(i),
+                        GroupRow(group: $model.draft.groups[i], refuse: { model.error = $0 }, free: model.draft.free, allOpen: model.offUntil != nil, expanded: open.contains(i),
                                  toggle: { open.formSymmetricDifference([i]) },
                                  remove: { open = Set(open.filter { $0 != i }.map { $0 > i ? $0 - 1 : $0 }); model.draft.groups.remove(at: i) })
                     }
@@ -33,6 +33,7 @@ struct GroupRow: View {
     @Binding var group: SiteGroup
     var refuse: (String) -> Void
     var free: [String]
+    var allOpen = false   // blocking is off for an hour
     var expanded: Bool
     var toggle: () -> Void, remove: () -> Void
     @State private var typed = ""
@@ -44,7 +45,7 @@ struct GroupRow: View {
     private var own: String? { group.allow.first { $0 != "free" } }
     private var status: String {
         if !group.enabled { return "Off" }
-        return group.blocked(at: Date(), free: free) ? "Closed" : "Open"
+        return !allOpen && group.blocked(at: Date(), free: free) ? "Closed" : "Open"
     }
 
     @Environment(\.accessibilityReduceMotion) private var still

@@ -8,8 +8,8 @@ Mast — a macOS self-control tool: 50/10 work/break timer, site blocking via `/
 
 ```
 ./scripts/build.sh       # swift build both binaries into build/, assemble + ad-hoc sign build/Mast.app
-./scripts/test-daemon.sh   # daemon end to end on temporary files, 40 checks, ~25 s
-./scripts/test-app.sh      # the real app driven with clicks, 39 checks, ~2 min; covers the screen at times. With names it runs only those: window apps access
+./scripts/test-daemon.sh   # daemon end to end on temporary files, 48 checks, ~40 s
+./scripts/test-app.sh      # the real app driven with clicks, 42 checks, ~2 min; covers the screen at times. With names it runs only those: window apps access
 ./scripts/build.sh && build/mast --render build/screens   # every screen as a PNG
 swift test               # MastCore; needs Xcode, not only the Command Line Tools
 ./scripts/install.sh     # sudo; copies to /Applications and /Library, (re)loads LaunchDaemon + LaunchAgent
@@ -43,7 +43,7 @@ Two programs that talk only through files, and a library both use:
 | `/Library/Application Support/Mast/blocks.json` | root | the config (groups, free ranges, adult flag, `night`) — schema in `Resources/blocks.default.json` |
 | `…/pin.json`, `…/night-state.json` | root, 0600 | PBKDF2 PIN hash + `resetAt`; night snooze state |
 | `…/status.json`, `…/night.json` | root, 0644 | daemon publishes state for the app to read |
-| `/Users/Shared/mast-request.json` → `mast-result.json` | app → daemon | request `{id, op, pin, …}`; reply `{id, ok, error}`. Ops: `check`, `apply`, `setPin`, `removePin`, `forgot`, `cancelReset`, `guardPin`, `nightExtend`, `leaving` |
+| `/Users/Shared/mast-request.json` → `mast-result.json` | app → daemon | request `{id, op, pin, …}`; reply `{id, ok, error}`. Ops: `check`, `apply`, `setPin`, `removePin`, `forgot`, `cancelReset`, `guardPin`, `nightExtend`, `disable`, `leaving` |
 | `/Users/Shared/mast-state.json` | 0666 | timer/break state and break history shared by all users' app instances (`Shared` class, dates stored as epoch doubles). `seen` = last tick of any active session; on `reload()` the countdown is shifted by the gap, or restarted if the gap ≥ one break (nobody at the Mac = break taken) |
 
 `DaemonClient.send()` in the app writes the request and polls for a result with a matching `id` (20 s timeout). The daemon validates everything it accepts through `MastConfig.sanitized()` (`validHost`, `validRange`, `protectedApps` it must never touch). A new config field goes into `MastConfig` with a default for older files.
@@ -51,6 +51,10 @@ Two programs that talk only through files, and a library both use:
 `setupDone` is false only in the default file: nothing is limited until the first launch is finished. A file without the field counts as set up.
 
 Night time is off unless `enabled` is explicitly true. If it is switched on during the night, or the Mac wakes during it, the daemon gives 60 s of grace; a boot during the night gives none.
+
+`disable` turns blocking off for an hour (`off.json`, published as `offUntil` in `night.json`): no hosts section, no site policies, nothing asleep, and the app starts no breaks. A second request during the hour is refused. Afterwards the night and the groups give their usual minute of grace.
+
+Menu bar titles stay as short as "50 min": macOS hides an item that does not fit beside the notch.
 
 Sleeping apps: the daemon publishes their ids as `asleep` in `night.json`, the app hides their windows, and 3 s later the daemon stops them. What sleeps is also in `asleep.json`, so that a restarted daemon can wake it; a stopped daemon wakes everything. On shutdown or logout the app sends `leaving`, and everything wakes for a minute to answer the quit request.
 

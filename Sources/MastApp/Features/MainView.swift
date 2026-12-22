@@ -104,7 +104,12 @@ struct PassView: View {
                 fact("checkmark", "Breaks today", "\(model.doneToday)")
                 fact("lock", "PIN", model.pinSet ? "On" : "Off")
             }
-            .padding(.bottom, Space.l)
+            .padding(.bottom, Space.m)
+            Button { if model.locked { model.sheet = .disable } else { Task { _ = await model.disableBlocking() } } } label: {
+                Text(model.offUntil.map { "Blocking off until " + hhmm($0) } ?? "Disable blocking (1 h)").lineLimit(1).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PlainButton()).disabled(model.offUntil != nil || model.busy).padding(.bottom, Space.m)
+            .accessibilityLabel(model.offUntil.map { "Blocking is off until " + hhmm($0) } ?? "Disable blocking for 1 hour")
             Button { model.takeBreak() } label: { Text("Take a break now").frame(maxWidth: .infinity) }
                 .buttonStyle(PlainButton()).frame(height: tear)
         }
