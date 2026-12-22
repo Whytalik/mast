@@ -1,0 +1,6 @@
+build/
+local/
+.DS_Store
+.impeccable/
+.build/
+.claude/settings.local.json
