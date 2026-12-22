@@ -1,0 +1,151 @@
+{
+  "setupDone": false,
+  "work": 50,
+  "rest": 10,
+  "breakDays": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "free": [
+    "19:00-21:00"
+  ],
+  "adult": false,
+  "groups": [
+    {
+      "name": "YouTube",
+      "domains": [
+        "youtube.com",
+        "m.youtube.com",
+        "music.youtube.com",
+        "youtu.be"
+      ],
+      "allow": [
+        "free"
+      ],
+      "enabled": false,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "name": "Instagram",
+      "domains": [
+        "instagram.com",
+        "i.instagram.com"
+      ],
+      "allow": [],
+      "enabled": false,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "name": "Movies & TV",
+      "domains": [
+        "netflix.com",
+        "max.com",
+        "hbomax.com",
+        "disneyplus.com",
+        "primevideo.com"
+      ],
+      "allow": [
+        "free"
+      ],
+      "enabled": false,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  ],
+  "night": {
+    "enabled": false,
+    "from": "21:00",
+    "to": "06:00",
+    "apps": [
+      {
+        "name": "Safari",
+        "id": "com.apple.Safari"
+      },
+      {
+        "name": "Google Chrome",
+        "id": "com.google.Chrome"
+      },
+      {
+        "name": "Firefox",
+        "id": "org.mozilla.firefox"
+      },
+      {
+        "name": "Visual Studio Code",
+        "id": "com.microsoft.VSCode"
+      },
+      {
+        "name": "Telegram",
+        "id": "com.tdesktop.Telegram"
+      },
+      {
+        "name": "Discord",
+        "id": "com.hnc.Discord"
+      },
+      {
+        "name": "Obsidian",
+        "id": "md.obsidian"
+      },
+      {
+        "name": "Figma",
+        "id": "com.figma.Desktop"
+      },
+      {
+        "name": "Steam",
+        "id": "com.valvesoftware.steam"
+      },
+      {
+        "name": "Epic Games Launcher",
+        "id": "com.epicgames.EpicGamesLauncher"
+      },
+      {
+        "name": "Microsoft Teams",
+        "id": "com.microsoft.teams2"
+      },
+      {
+        "name": "Microsoft Outlook",
+        "id": "com.microsoft.Outlook"
+      },
+      {
+        "name": "Fork",
+        "id": "com.DanPristupov.Fork"
+      }
+    ],
+    "days": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  }
+}

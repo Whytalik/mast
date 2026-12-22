@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS("14.2")],
     targets: [
         .target(name: "MastCore"),
+        .executableTarget(name: "MastDaemon", dependencies: ["MastCore"]),
         .testTarget(name: "MastCoreTests", dependencies: ["MastCore"]),
     ]
 )
