@@ -1,0 +1,13 @@
+name: Bug
+description: Something does not work
+body:
+  - type: textarea
+    attributes: { label: What happened, description: "What you did, what you expected, what happened instead" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: macOS and Mast version }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Browser, description: "If a site was not blocked" }
+  - type: textarea
+    attributes: { label: Log, description: "The last lines of ~/Library/Logs/Mast.log", render: text }

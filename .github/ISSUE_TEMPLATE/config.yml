@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting
+    url: https://github.com/Whytalik/mast/blob/main/docs/TROUBLESHOOTING.md
+    about: A site still opens, a break does not come, an app is frozen
+  - name: Security problem
+    url: https://github.com/Whytalik/mast/security/advisories/new
+    about: Report it privately, not as an issue

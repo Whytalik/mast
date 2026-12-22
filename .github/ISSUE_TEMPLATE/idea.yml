@@ -1,0 +1,6 @@
+name: Idea
+description: Something Mast could do
+body:
+  - type: textarea
+    attributes: { label: What problem would it solve }
+    validations: { required: true }
