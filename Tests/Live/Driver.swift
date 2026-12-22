@@ -25,6 +25,8 @@ import SwiftUI
         try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
     }
     func stub(_ w: NSWindow) async { let b = w.contentView!.bounds; await click(w, b.midX + 270, b.midY + 135) }   // the button on a ticket
+    /// Someone may be working in another app meanwhile, and popovers and the Tab key need Mast in front.
+    func front(_ w: NSWindow) async { for _ in 0..<10 where !(NSApp.isActive && w.isKeyWindow) { NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil); await nap(0.3) } }
     func times(_ s: String) -> Int { ((try? String(contentsOfFile: Paths.log, encoding: .utf8)) ?? "").components(separatedBy: s).count - 1 }
     func said(_ s: String) -> Bool { times(s) > 0 }
 
@@ -40,8 +42,11 @@ import SwiftUI
         await click(w, 600, 123); shot(w, "group")
         let was = m.draft.groups[0].enabled
         await click(w, 696, 176); check("switch in the open group", m.draft.groups[0].enabled != was)
-        await click(w, 420, 183)
-        let pop = NSApp.windows.first { $0 !== w && $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+        var pop: NSWindow?
+        for _ in 0..<4 where pop == nil {
+            await front(w); await click(w, 420, 183)
+            pop = NSApp.windows.first { $0 !== w && $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+        }
         if pop == nil { print("no popover; front:", NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "-", "active:", NSApp.isActive, "key:", w.isKeyWindow, "open windows:", NSApp.windows.filter(\.isVisible).map { String(describing: type(of: $0)) }) }
         if let pop { let b = pop.contentView!.bounds; await click(pop, b.midX, b.midY - 19) }
         check("icon chosen", m.draft.groups[0].icon != nil); shot(w, "unsaved")
@@ -61,8 +66,10 @@ import SwiftUI
         guard let p = app.panel else { return check("menu bar panel opens", false) }
         check("menu bar panel opens", p.isVisible); shot(p, "panel")
         p.cancelOperation(nil); check("Escape closes the panel", !p.isVisible); await nap(0.5)
-        app.togglePanel(); await nap(0.5)
-        if let q = app.panel { await click(q, 215, q.contentView!.bounds.height - 33) }
+        for _ in 0..<4 where app.window == nil {   // the panel closes by itself when another app takes the keyboard
+            if app.panel?.isVisible != true { app.togglePanel(); await nap(0.5) }
+            if let q = app.panel, q.isVisible { await click(q, 215, q.contentView!.bounds.height - 33) } else { await nap(0.5) }
+        }
         check("Open Mast on the panel opens the window", app.window != nil)
         app.window?.close()
 
@@ -116,7 +123,7 @@ import SwiftUI
             print("\(t.rawValue): \(found.count) elements, \(c.count) controls, without a name: \(bad.map(\.role))")
             check("\(t.rawValue): every control has a name", c.count >= 5 && bad.isEmpty)
         }
-        NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil); _ = await until(3) { w.isKeyWindow }
+        await front(w)
         m.draft.night.enabled = true; m.tab = .night; await nap(0.5)
         // Buttons take the Tab key only with "Keyboard navigation" on in System Settings, so that is checked by hand.
         // The handles of the time strip must take it always.
