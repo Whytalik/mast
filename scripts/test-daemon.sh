@@ -1,0 +1,92 @@
+#!/bin/bash
+# End-to-end checks of the daemon on temporary files; nothing real is touched. Run ./scripts/build.sh first.
+# Scenarios are independent and run at the same time.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; D="$ROOT/build/blockd"
+T="$(mktemp -d)"; T="$(cd "$T" && pwd -P)"
+trap 'kill -9 $(cat "$T"/*/pid 2>/dev/null) 2>/dev/null; rm -rf "$T"' EXIT
+printf 'import Foundation\nsleep(120)\n' > "$T/f.swift"; swiftc "$T/f.swift" -o "$T/fake" || exit 1
+
+new() { S="$T/$1"; mkdir -p "$S/d" "$S/pol"; cd "$S" || exit 1; printf '127.0.0.1 localhost\n' > hosts; cp hosts hosts0
+        cp "$ROOT/Resources/adult.txt" "$ROOT/Resources/adult-popular.txt" d/; python3 -c "
+import json,sys
+c=json.load(open(sys.argv[1])); c['setupDone']=c['adult']=True
+for g in c['groups']: g['enabled']=True
+json.dump(c,open('d/blocks.json','w'))" "$ROOT/Resources/blocks.default.json"
+        A=(--dir "$S/d" --hosts "$S/hosts" --request "$S/req" --result "$S/res" --policy-dir "$S/pol" --grace 4); }
+ok() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; fi; }
+# night on|off, app id. Each scenario needs its own id: the daemon closes apps anywhere on the Mac.
+night() { python3 - "$1" "$2" <<'P'
+import json,sys
+c=json.load(open('d/blocks.json'))
+c['night']={'enabled':sys.argv[1]=='1','from':'00:00','to':'23:59','apps':[{'id':sys.argv[2],'name':'F'},{'id':'app.mast.Mast','name':'M'}]}
+json.dump(c,open('d/blocks.json.new','w'))
+P
+}
+ask() { python3 -c "import json,sys;json.dump(json.loads(sys.argv[1]),open('req.tmp','w'))" "$1"; mv req.tmp req; for _ in $(seq 40); do [ -e req ] || break; sleep 0.1; done; sleep 0.3; }
+bundle() { mkdir -p "$1/Contents/MacOS"; cp "$T/fake" "$1/Contents/MacOS/fake"
+  echo "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>$2</string></dict></plist>" > "$1/Contents/Info.plist"; }
+start() { "$D" "${A[@]}" >/dev/null 2>&1 & echo $! >> pid; }
+run() { "$1/Contents/MacOS/fake" & P=$!; echo $P >> pid; }
+alive() { kill -0 "$1" 2>/dev/null; }
+state() { ps -o stat= -p "$1" 2>/dev/null | cut -c1; }
+asleep() { [ "$(state "$1")" = T ]; }
+awake() { alive "$1" && ! asleep "$1"; }
+
+fresh() { new fresh; cp "$ROOT/Resources/blocks.default.json" d/blocks.json; "$D" --once "${A[@]}" >/dev/null 2>&1
+  ok "fresh install: nothing blocked" 'cmp -s hosts hosts0'
+  # everything but one harmless path, in case the guard is broken
+  "$D" --once --dir "$S/d" --hosts "$S/hosts" --request "$S/req" --result "$S/res" >/dev/null 2>&1; R=$?; ok "trial run without all paths refused" '[ $R -eq 64 ]'; }
+hosts() { new hosts; "$D" --once "${A[@]}" >/dev/null 2>&1
+  ok "hosts: sites blocked" 'grep -q "^0.0.0.0 instagram.com" hosts'
+  ok "hosts: Private Relay off" 'grep -q "^0.0.0.0 mask.icloud.com" hosts'
+  ok "browsers: 6 policies" '[ $(grep -l DnsOverHttpsMode pol/*.plist | wc -l) -eq 6 ]'
+  pol() { plutil -extract "$2" json -o - "pol/$1.plist" 2>/dev/null; }
+  ok "browsers: closed sites with all subdomains" 'pol com.google.Chrome URLBlocklist | grep -q "\"instagram.com\"" && pol com.google.Chrome URLBlocklist | grep -q "\"pornhub.com\""'
+  ok "Firefox: adult sites" 'pol org.mozilla.firefox WebsiteFilter | grep -q "pornhub.com"'
+  plutil -insert URLBlocklist.0 -string admin.example pol/com.google.Chrome.plist; python3 -c "
+import json; c=json.load(open('d/blocks.json')); c['adult']=False; [g.update(enabled=False) for g in c['groups']]; json.dump(c,open('d/blocks.json','w'))"
+  cp d/blocks.json open.json; "$D" --once "${A[@]}" >/dev/null 2>&1; ok "browsers: only our sites are taken out" '[ "$(pol com.google.Chrome URLBlocklist)" = "[\"admin.example\"]" ]'
+  python3 -c "
+import json; c=json.load(open('d/blocks.json')); c['adult']=True; [g.update(enabled=True) for g in c['groups']]; json.dump(c,open('d/blocks.json','w'))"
+  plutil -remove URLBlocklist pol/com.google.Chrome.plist
+  printf '# caf\351\n' >> hosts0; cp hosts0 hosts; "$D" --once "${A[@]}" >/dev/null 2>&1; ok "hosts: bytes that are not UTF-8 survive" 'grep -q instagram hosts && head -c 24 hosts | cmp -s - <(head -c 24 hosts0)'
+  "$D" --remove "${A[@]}" >/dev/null 2>&1
+  ok "remove: hosts as before" 'cmp -s hosts hosts0'; ok "remove: no policies left" '[ -z "$(ls pol | grep -v firefox)" ] && ! pol org.mozilla.firefox WebsiteFilter >/dev/null'; }
+pin() { new pin; start; sleep 1; ask '{"id":"1","op":"setPin","new":"1234"}'; ok "pin: set" 'grep -q "\"ok\" : true" res'
+  ok "pin: file is private" '[ "$(stat -f %Lp d/pin.json)" = 600 ]'
+  for i in 1 2 3 4 5; do ask '{"id":"x'$i'","op":"check","pin":"0000"}'; done
+  ask '{"id":"2","op":"check","pin":"1234"}'; ok "pin: locked after 5 mistakes" 'grep -q "Too many" res'; }
+junk() { new junk; start; sleep 1; mkfifo req; sleep 2.2; ok "request: pipe does not hang the daemon" '[ ! -e req ]'
+  mkdir -p req/deep; sleep 2.2; ok "request: folder moved aside, not deleted" 'ls -d req.junk-*/deep >/dev/null 2>&1'
+  ln -s "$S/d/blocks.json" req; sleep 2.2; ok "request: link ignored, target kept" '[ ! -L req ] && [ -s d/blocks.json ]'
+  ask '{"id":"9","op":"check"}'; ok "request: works afterwards" 'grep -q "\"id\" : \"9\"" res'; }
+nightboot() { new nightboot; night 1 test.mast.Boot; mv d/blocks.json.new d/blocks.json; bundle Plain.app test.mast.Boot; bundle Outer.app/Inner.app test.mast.Boot; bundle Other.app test.mast.other
+  run Plain.app; P1=$P; run Outer.app/Inner.app; P2=$P; run Other.app; P3=$P; start; W=$!; sleep 5.5
+  ok "night: open app asleep, not closed" 'asleep $P1'; ok "night: app inside another bundle asleep" 'asleep $P2'; ok "night: other app left alone" 'awake $P3'
+  bundle Other.app test.mast.Boot; sleep 5; ok "night: changed Info.plist noticed" 'asleep $P3'
+  kill -CONT $P1; sleep 1.7; ok "night: woken by hand, asleep again" 'asleep $P1'
+  kill -9 $W; sleep 0.3; night 0 test.mast.Boot; mv d/blocks.json.new d/blocks.json; start; W=$!; sleep 1.8; ok "daemon killed: the next one wakes the apps" 'awake $P1 && awake $P2'
+  night 1 test.mast.Boot; mv d/blocks.json.new d/blocks.json; sleep 9; asleep $P1; A1=$?; kill $W; sleep 1.8; ok "daemon stopped: nothing stays asleep" '[ $A1 -eq 0 ] && awake $P1'; }
+nightlate() { new nightlate; bundle Plain.app test.mast.Late; run Plain.app; start; sleep 1.5; ok "night off: app runs" 'awake $P'
+  night 1 test.mast.Late; ask "{\"id\":\"1\",\"op\":\"apply\",\"config\":$(cat d/blocks.json.new)}"; ok "night: Mast itself cannot be listed" '! grep -q app.mast d/blocks.json'
+  sleep 1; ok "night enabled late: grace first" 'awake $P'; sleep 9; ok "night enabled late: then asleep" 'asleep $P'
+  ask '{"id":"2","op":"leaving"}'; sleep 1.3; ok "shutdown: apps wake to answer" 'awake $P'; }
+
+# an app in a group: sleeps with the group, is refused when opened later, wakes when the group opens
+group() { new group; bundle Plain.app test.mast.Group; run Plain.app; start; sleep 1.5; ok "group: app outside groups runs" 'awake $P'
+  set_group() { python3 -c "
+import json,sys; c=json.load(open('d/blocks.json')); c['groups'][0].update(apps=[{'id':'test.mast.group','name':'G'}],allow=[],enabled=sys.argv[1]=='1'); json.dump(c,open('new','w'))" "$1"
+    ask "{\"id\":\"$1$RANDOM\",\"op\":\"apply\",\"config\":$(cat new)}"; }
+  set_group 1; sleep 1; ok "group: grace when it closes" 'awake $P'
+  sleep 9; ok "group: then app asleep" 'asleep $P'; set_group 0; sleep 1.5; ok "group: open again, app awake" 'awake $P'
+  kill -9 $P; set_group 1; sleep 6; run Plain.app; sleep 2.5; ok "group: app opened while closed is refused" '! alive $P'; }
+
+# a PIN that only an administrator resets; damaged settings
+guard() { new guard; start; sleep 1; ask '{"id":"1","op":"setPin","new":"1234","guarded":true}'; ask '{"id":"2","op":"forgot"}'
+  ok "guarded pin: waiting does not reset it" 'grep -q "Only an administrator" res && ! grep -q resetAt d/pin.json'
+  ask '{"id":"3","op":"guardPin","pin":"0000","value":false}'; ok "guarded pin: cannot be loosened without it" 'grep -q "Wrong PIN" res && grep -q "\"guarded\" : true" d/pin.json'
+  "$D" --reset-pin "${A[@]}"; ask '{"id":"4","op":"check"}'; ok "guarded pin: administrator resets it" '[ ! -e d/pin.json ] && grep -q "\"ok\" : true" res'
+  cp d/blocks.json good; printf '{"free": [' > d/blocks.json; "$D" --once "${A[@]}" >/dev/null 2>&1; ok "damaged settings: last good ones come back" 'cmp -s good d/blocks.json'; }
+
+for s in fresh hosts pin junk nightboot nightlate group guard; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
+wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 39 ]
