@@ -196,6 +196,8 @@ let openRequest = Notification.Name("app.mast.open")
         if !model.changed { closeAsked = false }
         if ticks % 3 == 0 {
             inCall = calls.update(microphone: audioApps(input: true), sound: audioApps(input: false), camera: cameraOn(), now: now.timeIntervalSince1970)
+            let call = inCall ? "On a call" + (calls.source.flatMap(appName(ofFamily:)).map { " in " + $0 } ?? "") : nil
+            if model.clock.call != call { model.clock.call = call; log(call ?? "call over") }
         }
         ticks += 1
         if !active { active = true; reload() }
@@ -273,6 +275,8 @@ let openRequest = Notification.Name("app.mast.open")
         let progress = min(max((part * 200).rounded() / 200, 0), 1)
         if model.clock.progress != progress { model.clock.progress = progress }
         if model.clock.caption != caption { model.clock.caption = caption }
+        let waits = runs && !free && breakEnd == nil && prefs.bool(forKey: "deferCalls")
+        if model.clock.callWaits != waits { model.clock.callWaits = waits }
 
         let minute = Int(now.timeIntervalSince1970 / 60), key = "\(minute) \(runs) \(Int(due.timeIntervalSince1970 / 60)) \(config.hashKey)"
         if key != boardKey {

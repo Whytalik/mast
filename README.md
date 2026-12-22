@@ -41,7 +41,7 @@ Odysseus had himself tied to the mast before the sirens began to sing. Mast work
 
 - **A real break.** After 50 minutes of work, 10 minutes with the screen covered and one small exercise to do. Both lengths and the days of the week are yours to set.
 - **Two postponements,** 5 minutes each. There is no close button.
-- **Never in the middle of a call.** Mast waits as long as the call takes. It is built to recognise Zoom, Teams, Webex and FaceTime even when you are muted, chats such as Slack and Discord, and calls in the browser.
+- **Never in the middle of a call.** Mast shows that it sees the call, and in which app, and waits as long as it takes. It is built to recognise Zoom, Teams, Webex and FaceTime even when you are muted, chats such as Slack and Discord, and calls in the browser.
 - **Knows when you were away.** If you have already left the Mac for as long as a break, the countdown starts again.
 - **Pauses your video or music** and resumes it afterwards.
 - **Dark at all hours.** A break in the evening does not light up the room.

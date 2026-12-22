@@ -74,6 +74,17 @@ struct Countdown: View {
                 }
             }
             .frame(height: 3).padding(.top, Space.m).accessibilityHidden(true)
+            if let call = clock.call {
+                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    Image(systemName: "phone.fill").font(.system(size: 12)).foregroundStyle(Ink.signal).frame(width: 16).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(call).foregroundStyle(Ink.text)
+                        if clock.callWaits { Text("The break will wait").font(Face.text(12)).foregroundStyle(Ink.soft) }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(Face.text()).padding(.top, Space.m).accessibilityElement(children: .combine)
+            }
         }
     }
 }

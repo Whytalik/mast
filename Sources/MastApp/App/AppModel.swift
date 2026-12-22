@@ -6,6 +6,8 @@ import SwiftUI
     @Published var time = "0:00"
     @Published var progress = 0.0      // of the work time or the break
     @Published var caption = "until your break"
+    @Published var call: String?       // "On a call in Google Chrome"
+    @Published var callWaits = true    // the break will wait for it
 }
 
 enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", night = "Night", settings = "Settings"

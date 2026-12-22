@@ -3,6 +3,7 @@ import AppKit
 import CoreAudio
 import CoreMediaIO
 import IOKit.pwr_mgt
+import MastCore
 
 // Explicit "pause" (not a toggle): something already paused will not start playing.
 func pauseMedia() {
@@ -46,6 +47,12 @@ func audioApps(input: Bool) -> [String] {
         let ignored = ["corespeech", "com.apple.siri", "assistantd", "systemsound", "app.mast.Mast"]
         return ignored.contains { bundle.lowercased().contains($0) } ? nil : bundle
     }
+}
+
+/// The name of the app a call is in. Sound of Safari comes from a helper of WebKit.
+func appName(ofFamily f: String) -> String? {
+    if f == "com.apple.webkit" { return "Safari" }
+    return NSWorkspace.shared.runningApplications.first { $0.activationPolicy == .regular && CallTracker.family($0.bundleIdentifier ?? "") == f }?.localizedName
 }
 
 func cameraOn() -> Bool {

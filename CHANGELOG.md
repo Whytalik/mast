@@ -10,7 +10,7 @@ The first release: breaks, blocked sites and apps, and a night time in one app, 
 
 - Work and break lengths of your own, 50 and 10 minutes to begin with, on the days you choose. Every break has a small exercise.
 - Two postponements of 5 minutes, no close button. The break covers every display.
-- Waits for calls, however long. Counts time away from the Mac as a break. Pauses video and music.
+- Waits for calls, however long, and shows that it sees one. Counts time away from the Mac as a break. Pauses video and music.
 
 ### Blocked sites and apps
 

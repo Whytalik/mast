@@ -34,6 +34,9 @@ import SwiftUI
     let kept = UserDefaults.standard.string(forKey: "tab")
     let size = NSSize(width: 960, height: 640)
     shot("overview", size, MainView(model: model(.overview, pin: true)))
+    let talk = model(.overview); talk.clock.call = "On a call in Google Chrome"
+    shot("call", size, MainView(model: talk))
+    shot("menu-call", NSSize(width: 332, height: 440), MenuPanelView(model: talk, takeBreak: {}, open: {}))
     shot("sites", NSSize(width: 700, height: 760), HStack { SitesView(model: model(.sites), open: [0]).frame(width: 612) }.padding(.vertical, 24).frame(maxWidth: .infinity).background(Ink.ground))
     shot("night", size, MainView(model: model(.night)))
     shot("settings", size, MainView(model: model(.settings, pin: true)))

@@ -45,8 +45,10 @@ final class CallTrackerTests: XCTestCase {
         XCTAssertFalse(t.update(microphone: ["com.apple.VoiceMemos"], sound: [], camera: false, now: 1))              // a recorder
         XCTAssertFalse(t.update(microphone: ["com.apple.VoiceMemos"], sound: ["com.spotify.client"], camera: false, now: 2))
         XCTAssertTrue(t.update(microphone: ["com.google.Chrome.helper"], sound: ["com.google.Chrome"], camera: false, now: 3))
+        XCTAssertEqual(t.source, "com.google.chrome")
         XCTAssertTrue(t.update(microphone: [], sound: ["com.google.Chrome"], camera: false, now: 600))                // muted
         XCTAssertFalse(t.update(microphone: [], sound: ["com.google.Chrome"], camera: false, now: 1000))              // a video after the call
+        XCTAssertNil(t.source)
         XCTAssertTrue(t.update(microphone: [], sound: [], camera: true, now: 1001))
     }
 
@@ -54,6 +56,7 @@ final class CallTrackerTests: XCTestCase {
         var t = CallTracker()
         for app in ["us.zoom.xos", "com.microsoft.teams2", "com.microsoft.teams2.helper", "com.cisco.webexmeetingsapp"] {
             XCTAssertTrue(t.update(microphone: [], sound: [app], camera: false, now: 0), app)
+            XCTAssertEqual(t.source, CallTracker.family(app))
         }
         XCTAssertFalse(t.update(microphone: [], sound: ["com.hnc.Discord"], camera: false, now: 1))                   // a notification
         XCTAssertTrue(t.update(microphone: ["com.hnc.Discord.helper"], sound: [], camera: false, now: 2))
