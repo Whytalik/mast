@@ -2,7 +2,12 @@ name: build
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "docs/**", ".claude/**"]
   pull_request:
+# a newer push makes the older run pointless, and Macs are scarce on GitHub
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
