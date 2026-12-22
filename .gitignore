@@ -4,3 +4,4 @@ local/
 .impeccable/
 .build/
 .claude/settings.local.json
+.vscode/
