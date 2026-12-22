@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- The menu bar icon no longer disappears at night on a Mac with a camera notch: its text was too wide to fit. It now says "night", "free", "off" or "call", and the panel tells until when.
+
 ## 1.0.0 (2026-12-22)
 
 The first release: breaks, blocked sites and apps, and a night time in one app, held in place by a system service.
