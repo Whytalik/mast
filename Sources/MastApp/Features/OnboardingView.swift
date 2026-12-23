@@ -1,7 +1,6 @@
 import MastCore
 import SwiftUI
 
-/// First launch: three short steps, and the board on the right shows the day they add up to.
 struct OnboardingView: View {
     @ObservedObject var model: AppModel
     @State private var step: Int

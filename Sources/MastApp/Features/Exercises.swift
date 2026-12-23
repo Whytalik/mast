@@ -1,4 +1,3 @@
-// Shown on the break screen, one per break.
 let exercises = [
     "Walk around the room and pour yourself some water.",
     "Reach up with both arms, then bend forward. 3 times.",

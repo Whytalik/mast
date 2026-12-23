@@ -3,7 +3,6 @@ import MastCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Apps with their icons, used by groups and by the night.
 struct AppList: View {
     @Binding var apps: [ListedApp]
     var refuse: (String) -> Void

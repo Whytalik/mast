@@ -5,7 +5,6 @@ import CoreMediaIO
 import IOKit.pwr_mgt
 import MastCore
 
-// Explicit "pause" (not a toggle): something already paused will not start playing.
 func pauseMedia() {
     guard let h = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_NOW),
           let s = dlsym(h, "MRMediaRemoteSendCommand") else { return log("pause unavailable") }
@@ -13,7 +12,6 @@ func pauseMedia() {
     log("pausing video: \(unsafeBitCast(s, to: Send.self)(1, nil))")
 }
 
-// Something keeps the display awake (video, call): not a rest, even with no mouse activity.
 func screenHeldAwake() -> Bool {
     var ref: Unmanaged<CFDictionary>?
     guard IOPMCopyAssertionsStatus(&ref) == kIOReturnSuccess,
@@ -21,7 +19,6 @@ func screenHeldAwake() -> Bool {
     return (d["PreventUserIdleDisplaySleep"] ?? 0) > 0 || (d["NoDisplaySleepAssertion"] ?? 0) > 0
 }
 
-// Processes currently recording from the microphone (input) or playing sound (output).
 func audioApps(input: Bool) -> [String] {
     func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
@@ -43,13 +40,11 @@ func audioApps(input: Bool) -> [String] {
         var b = address(kAudioProcessPropertyBundleID)
         AudioObjectGetPropertyData(id, &b, 0, nil, &m, &name)
         let bundle = name?.takeRetainedValue() as String? ?? ""
-        // system services (Siri, dictation, sounds) are neither a call nor a player
         let ignored = ["corespeech", "com.apple.siri", "assistantd", "systemsound", "app.mast.Mast"]
         return ignored.contains { bundle.lowercased().contains($0) } ? nil : bundle
     }
 }
 
-/// The name of the app a call is in. Sound of Safari comes from a helper of WebKit.
 func appName(ofFamily f: String) -> String? {
     if f == "com.apple.webkit" { return "Safari" }
     return NSWorkspace.shared.runningApplications.first { $0.activationPolicy == .regular && CallTracker.family($0.bundleIdentifier ?? "") == f }?.localizedName
@@ -74,7 +69,6 @@ func cameraOn() -> Bool {
     }
 }
 
-// Resume after a break: explicit "play", only if something was playing before the pause.
 func playMedia() {
     guard let h = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_NOW),
           let s = dlsym(h, "MRMediaRemoteSendCommand") else { return }

@@ -6,7 +6,6 @@ enum Support {
     static let donate = URL(string: "https://send.monobank.ua/jar/AM9t199bJ1")!
 }
 
-/// A small ticket after a break, a few times a year at most.
 struct SupportTicket: View {
     var breaks: Int
     var close: () -> Void

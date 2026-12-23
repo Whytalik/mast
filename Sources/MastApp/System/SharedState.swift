@@ -31,7 +31,6 @@ final class Shared {
     func removeObject(forKey k: String) { var d = dict; d[k] = nil; save(d) }
 }
 
-// Is this session on screen (and not in the background after fast user switching)?
 @MainActor func onConsole() -> Bool {
     (CGSessionCopyCurrentDictionary() as? [String: Any])?[kCGSessionOnConsoleKey as String] as? Bool ?? true
 }

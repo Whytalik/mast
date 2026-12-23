@@ -15,7 +15,7 @@ public enum HostsFile {
             if skipping {
                 if line.hasPrefix(end) { skipping = false; continue }
                 if line.hasPrefix("0.0.0.0 ") || line.hasPrefix(":: ") { continue }
-                skipping = false   // the end marker is gone: whatever follows is not ours
+                skipping = false
             }
             out.append(line)
         }
@@ -23,7 +23,6 @@ public enum HostsFile {
         return out.joined(separator: "\n") + "\n"
     }
 
-    /// `domains` are blocked over IPv4 and IPv6, the long `adult` list over IPv4 only.
     public static func render(_ text: String, domains: [String], adult: [String]) -> String {
         let base = withoutSection(text)
         if domains.isEmpty && adult.isEmpty { return base }
@@ -33,8 +32,6 @@ public enum HostsFile {
     }
 }
 
-/// Every enclosing .app of an executable, outermost first:
-/// /X.app/Y.app/Contents/MacOS/y gives /X.app and /X.app/Y.app.
 public func enclosingApps(_ path: String) -> [String] {
     var out: [String] = [], from = path.startIndex
     while let r = path.range(of: ".app/", range: from..<path.endIndex) {

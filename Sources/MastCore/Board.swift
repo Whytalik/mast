@@ -8,11 +8,9 @@ public struct BoardEvent: Equatable, Identifiable {
     public var title: String
     public var detail: String
     public var until: Date?
-    /// Stable while the event moves in time, so a row slides instead of disappearing.
     public var id: String
 }
 
-/// Host names out of whatever was typed or pasted: addresses, commas, new lines.
 public func hosts(from text: String) -> [String] {
     var seen = Set<String>()
     return text.components(separatedBy: CharacterSet(charactersIn: ", \n\t;")).compactMap { raw in
@@ -20,13 +18,11 @@ public func hosts(from text: String) -> [String] {
         for pre in ["https://", "http://"] where h.hasPrefix(pre) { h.removeFirst(pre.count) }
         h = String(h.prefix { $0 != "/" && $0 != ":" && $0 != "?" })
         if h.hasPrefix("www.") { h.removeFirst(4) }
-        if !h.allSatisfy(\.isASCII), let e = URLComponents(string: "http://" + h)?.encodedHost { h = e }   // names in other alphabets
+        if !h.allSatisfy(\.isASCII), let e = URLComponents(string: "http://" + h)?.encodedHost { h = e }
         return validHost(h) && h.contains(".") && seen.insert(h).inserted ? h : nil
     }
 }
 
-/// Events of the next 24 hours, soonest first. `due` is the next break, nil if the timer is not running.
-/// `offUntil`: blocking is off until then, so nothing opens, closes or falls asleep before.
 public func boardEvents(_ c: MastConfig, now: Date, due: Date?, offUntil: Date? = nil, calendar: Calendar = .current) -> [BoardEvent] {
     guard c.setupDone else { return [] }
     let start = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60)

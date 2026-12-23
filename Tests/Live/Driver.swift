@@ -24,8 +24,7 @@ import SwiftUI
         v.cacheDisplay(in: v.bounds, to: r)
         try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
     }
-    func stub(_ w: NSWindow) async { let b = w.contentView!.bounds; await click(w, b.midX + 270, b.midY + 135) }   // the button on a ticket
-    /// Someone may be working in another app meanwhile, and popovers and the Tab key need Mast in front.
+    func stub(_ w: NSWindow) async { let b = w.contentView!.bounds; await click(w, b.midX + 270, b.midY + 135) }
     func front(_ w: NSWindow) async { for _ in 0..<10 where !(NSApp.isActive && w.isKeyWindow) { NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil); await nap(0.3) } }
     func times(_ s: String) -> Int { ((try? String(contentsOfFile: Paths.log, encoding: .utf8)) ?? "").components(separatedBy: s).count - 1 }
     func said(_ s: String) -> Bool { times(s) > 0 }
@@ -53,7 +52,6 @@ import SwiftUI
         await click(w, 889, 592)
         check("Save button writes through the daemon", await until(5) { !m.changed && m.error == nil && m.saved.groups[0].icon != nil })
 
-        // The chooser blocks this task, so a timer closes it.
         var chooser = false
         let t = Timer(timeInterval: 1, repeats: false) { _ in MainActor.assumeIsolated { chooser = NSApp.modalWindow != nil; NSApp.abortModal() } }
         RunLoop.main.add(t, forMode: .common)
@@ -66,7 +64,7 @@ import SwiftUI
         guard let p = app.panel else { return check("menu bar panel opens", false) }
         check("menu bar panel opens", p.isVisible); shot(p, "panel")
         p.cancelOperation(nil); check("Escape closes the panel", !p.isVisible); await nap(0.5)
-        for _ in 0..<4 where app.window == nil {   // the panel closes by itself when another app takes the keyboard
+        for _ in 0..<4 where app.window == nil {
             if app.panel?.isVisible != true { app.togglePanel(); await nap(0.5) }
             if let q = app.panel, q.isVisible { await click(q, 215, q.contentView!.bounds.height - 33) } else { await nap(0.5) }
         }
@@ -97,11 +95,9 @@ import SwiftUI
         check("no break in the open hour", app.breakEnd == nil && app.due.timeIntervalSinceNow > app.work - 5)
     }
 
-    // What VoiceOver would meet: every control must have a name. And the Tab key must get around.
     func access() async {
         let m = app.model
         guard await until(5, { app.window != nil }), let w = app.window else { return check("window opens", false) }
-        // Asked through the same interface VoiceOver uses, and off the main thread, because the main thread answers.
         struct Item: Sendable { var role: String, name: String, value: String, subrole = "" }
         @Sendable func get(_ e: AXUIElement, _ a: String) -> CFTypeRef? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, a as CFString, &v) == .success ? v : nil }
         @Sendable func item(_ e: AXUIElement) -> Item {
@@ -125,7 +121,6 @@ import SwiftUI
             m.tab = t; await nap(0.5)
             if t == .sites { await click(w, 600, 123) }
             let found = await everything()
-            // the three buttons of the window itself are named by the system through their subrole
             let c = found.filter { controls.contains($0.role) && !["AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton"].contains($0.subrole) }, bad = c.filter(\.name.isEmpty)
             print(c.map { "\($0.role.dropFirst(2)): \($0.name) [\($0.value.prefix(30))]" }.joined(separator: " | "))
             print("\(t.rawValue): \(found.count) elements, \(c.count) controls, without a name: \(bad.map(\.role))")
@@ -133,8 +128,6 @@ import SwiftUI
         }
         await front(w)
         m.draft.night.enabled = true; m.tab = .night; await nap(0.5)
-        // Buttons take the Tab key only with "Keyboard navigation" on in System Settings, so that is checked by hand.
-        // The handles of the time strip must take it always.
         func press(_ code: UInt16, _ c: String) async {
             for t in [NSEvent.EventType.keyDown, .keyUp] {
                 NSApp.postEvent(NSEvent.keyEvent(with: t, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil, characters: c, charactersIgnoringModifiers: c, isARepeat: false, keyCode: code)!, atStart: false)
@@ -149,10 +142,9 @@ import SwiftUI
         check("arrow keys move a handle", m.draft.night != before)
     }
 
-    // Night begins with a minute, so this one waits for the clock: up to 95 s.
     func apps() async {
         let m = app.model, demo = URL(fileURLWithPath: ProcessInfo.processInfo.environment["DEMO"]!), id = "test.mast.Live"
-        let note = Paths.sandbox! + "/demo-state"   // the stand-in writes a counter and its unsaved text here
+        let note = Paths.sandbox! + "/demo-state"
         func it() -> NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: id).first }
         func stopped() -> Bool {
             var i = proc_bsdinfo(); let size = Int32(MemoryLayout<proc_bsdinfo>.size)
@@ -169,7 +161,7 @@ import SwiftUI
         open(false); check("stand-in app runs", await until(8) { onScreen() == 1 })
         AppList.add([demo, URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")],
                     into: Binding(get: { m.draft.groups[0].apps }, set: { m.draft.groups[0].apps = $0 })) { m.error = $0 }
-        guard m.draft.groups[0].apps.map(\.id) == [id] else { return check("only the stand-in is listed", false) }   // nothing real may be touched
+        guard m.draft.groups[0].apps.map(\.id) == [id] else { return check("only the stand-in is listed", false) }
         check("Finder refused", m.error?.contains("Finder") == true)
         m.error = nil; m.draft.groups[0].allow = []
         let start = Date().addingTimeInterval(95)

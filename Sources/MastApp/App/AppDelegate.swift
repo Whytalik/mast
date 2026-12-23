@@ -12,7 +12,6 @@ let openRequest = Notification.Name("app.mast.open")
     var config: MastConfig { model.saved }
     var work: TimeInterval { Double(config.work) * 60 }
     var rest: TimeInterval { Double(config.rest) * 60 }
-    /// Being away this long counts as a break taken.
     var awayLimit: TimeInterval { max(rest, 300) }
 
     var item: NSStatusItem!
@@ -25,7 +24,7 @@ let openRequest = Notification.Name("app.mast.open")
     var wasPlaying = false
     var warned = false
     var wasFree: Bool?
-    var postponed = 0              // times this break was postponed, 2 at most
+    var postponed = 0
     var waitingCall = false
     var boardMinute = -1
     var boardKey = ""
@@ -38,7 +37,7 @@ let openRequest = Notification.Name("app.mast.open")
     var inCall = false
     var ticks = 0
     let startedAt = Date()
-    var asleep: Set<String> = []      // apps the daemon keeps asleep now
+    var asleep: Set<String> = []
     var lastSleepHint = Date.distantPast
     var lastRefusal = 0.0
     var closeAsked = false
@@ -46,7 +45,7 @@ let openRequest = Notification.Name("app.mast.open")
     var nightWarned = false
     var nightToastId = ""
     var shownIcon = ""
-    var closedApps: Set<String>?   // apps of closed groups on the previous tick
+    var closedApps: Set<String>?
     var warnedApps: Set<String> = []
     var toasts: [NSPanel] = []
     var panel: MenuPanel?
@@ -67,11 +66,9 @@ let openRequest = Notification.Name("app.mast.open")
         item.button?.action = #selector(togglePanel)
         item.button?.sendAction(on: .leftMouseDown)
         NSApp.mainMenu = mainMenu()
-        // state is restored in reload() on the first tick of an active session
         let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
         RunLoop.main.add(t, forMode: .common)
         tick()
-        // launchd starts it with --background; opened by hand, it shows its window
         if !CommandLine.arguments.contains("--background") || (!config.setupDone && onConsole()) { openWindow() }
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(openWindow), name: openRequest, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(appLaunched), name: NSWorkspace.didLaunchApplicationNotification, object: nil)
@@ -79,7 +76,6 @@ let openRequest = Notification.Name("app.mast.open")
         ws.addObserver(self, selector: #selector(appActivated), name: NSWorkspace.didActivateApplicationNotification, object: nil)
         ws.addObserver(self, selector: #selector(leaving), name: NSWorkspace.willPowerOffNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        // `kill -USR1` shows a test break from the terminal
         signal(SIGUSR1, SIG_IGN)
         testSignal = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
         testSignal?.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.tryBreak() } }
@@ -88,7 +84,6 @@ let openRequest = Notification.Name("app.mast.open")
 
     // MARK: window
 
-    /// Opening Mast from Applications while it already runs.
     func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool { openWindow(); return false }
 
     @objc func openWindow() {
@@ -107,12 +102,11 @@ let openRequest = Notification.Name("app.mast.open")
             w.center()
             window = w
         }
-        NSApp.setActivationPolicy(.regular)   // in the Dock and in Cmd-Tab while the window is open
+        NSApp.setActivationPolicy(.regular)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// The first try to close with unsaved changes only points at them.
     func windowShouldClose(_ w: NSWindow) -> Bool {
         guard model.changed, config.setupDone, !closeAsked else { return true }
         closeAsked = true
@@ -122,7 +116,7 @@ let openRequest = Notification.Name("app.mast.open")
 
     func windowWillClose(_ n: Notification) {
         closeAsked = false
-        window?.contentView = nil; window = nil   // frees the whole view tree
+        window?.contentView = nil; window = nil
         model.windowClosed()
         NSApp.setActivationPolicy(.accessory)
     }
@@ -144,7 +138,6 @@ let openRequest = Notification.Name("app.mast.open")
 
     @objc func togglePanel() {
         if let p = panel, p.isVisible { p.close(); return }
-        // the click that closed the panel arrives here too and must not open it again
         if let p = panel, Date().timeIntervalSince(p.closedAt) < 0.3 { return }
         guard let b = item.button else { return }
         panel = MenuPanel(MenuPanelView(model: model, takeBreak: { [weak self] in self?.panel?.close(); self?.breakNow() },
@@ -205,7 +198,7 @@ let openRequest = Notification.Name("app.mast.open")
         let slept = now.timeIntervalSince(lastTick) >= awayLimit
         lastTick = now
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
-        if waitingCall && !inCall && breakEnd == nil && now >= due { due = now.addingTimeInterval(60); warned = true; showToast("Break in 1 min") }   // the call has just ended
+        if waitingCall && !inCall && breakEnd == nil && now >= due { due = now.addingTimeInterval(60); warned = true; showToast("Break in 1 min") }
         waitingCall = false
         let ns = nightStatus()
         let down = config.setupDone && ns.isEmpty && now.timeIntervalSince(startedAt) > 20
@@ -213,7 +206,7 @@ let openRequest = Notification.Name("app.mast.open")
         model.showOff(ns)
         let night = ns["active"] as? Bool ?? false
         let free = config.setupDone && config.isFree(now)
-        let runs = config.breaksRun(at: now) && !night && model.offUntil == nil   // no break in the open hour; the work time starts again after it
+        let runs = config.breaksRun(at: now) && !night && model.offUntil == nil
         if let end = breakEnd {
             if now >= end {
                 let real = !demo
@@ -231,7 +224,7 @@ let openRequest = Notification.Name("app.mast.open")
                 due = now.addingTimeInterval(work)
                 postponed = 0
             } else {
-                due = min(due, now.addingTimeInterval(work))   // the work time was made shorter in settings
+                due = min(due, now.addingTimeInterval(work))
                 if now >= due {
                     if prefs.bool(forKey: "deferCalls") && inCall { waitingCall = true } else { start(rest) }
                 } else if due.timeIntervalSince(now) <= 300 && !warned && prefs.bool(forKey: "warn") && work > 600 {
@@ -247,7 +240,6 @@ let openRequest = Notification.Name("app.mast.open")
         handleNight(ns, now)
         handleGroups(now)
         handleSleep(Set(ns["asleep"] as? [String] ?? []))
-        // the system does not always announce an app that was refused at once, the daemon does
         if let id = ns["refused"] as? String, let at = ns["refusedAt"] as? Double, at != lastRefusal { lastRefusal = at; if now.timeIntervalSince1970 - at < 5 { sayAsleep(id, nil) } }
         shared.set(due, forKey: "due")
         shared.set(postponed, forKey: "postponed")
@@ -255,7 +247,6 @@ let openRequest = Notification.Name("app.mast.open")
         if let end = breakEnd, !demo { shared.set(end, forKey: "breakEnd") } else { shared.removeObject(forKey: "breakEnd") }
     }
 
-    /// Menu bar title, the pass and the board.
     /// The title is never wider than "50 min": beside the notch macOS hides an item that does not fit, icon and all.
     func showState(_ now: Date, night: Bool, free: Bool, runs: Bool, nightEnd: String) {
         let left = clock(due.timeIntervalSince(now))
@@ -273,7 +264,6 @@ let openRequest = Notification.Name("app.mast.open")
         } else if !runs { (time, caption, title) = ("Off", "no breaks today", "off") }
         else if waitingCall { (time, caption, title) = ("0:00", "waiting for your call to end", "call") }
         else { (time, caption, title) = (left, "until your break", "\(Int((due.timeIntervalSince(now) / 60).rounded(.up))) min") }
-        // during a call the time does not matter: the break waits
         let calling = config.setupDone && breakEnd == nil && model.clock.call != nil && prefs.bool(forKey: "deferCalls")
         item?.button?.title = calling ? " call" : " " + title
         let icon = calling ? "call" : night && model.offUntil == nil ? "night" : "day"
@@ -301,7 +291,6 @@ let openRequest = Notification.Name("app.mast.open")
         if model.doneToday != doneToday { model.doneToday = doneToday }
     }
 
-    /// End of the current free range.
     func freeEnd(_ now: Date) -> Date? {
         (1...1440).lazy.map { Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60 + Double($0) * 60) }.first { !self.config.isFree($0) }
     }
@@ -316,7 +305,6 @@ let openRequest = Notification.Name("app.mast.open")
         log("break finished, today: \(n)")
     }
 
-    /// Right after a break: nothing is interrupted then. Never on a Mac that somebody set up for another person.
     func askForSupport(_ now: Date) {
         let h = (shared.object(forKey: "history") as? [String: Int]) ?? [:]
         guard !prefs.bool(forKey: "supportOff"), !model.guarded, !model.pinExpected, !inCall, nightTicket == nil, supportTicket == nil,
@@ -360,7 +348,6 @@ let openRequest = Notification.Name("app.mast.open")
         tick()
     }
 
-    // next == nil: test break, leave the work countdown alone.
     func finish(next: TimeInterval?) {
         windows.forEach { $0.close() }; windows = []
         breakEnd = nil
@@ -369,7 +356,7 @@ let openRequest = Notification.Name("app.mast.open")
         if !demo { shared.set(shared.integer(forKey: "exercise") + 1, forKey: "exercise") }
         demo = false
         if let n = next { due = Date().addingTimeInterval(n) }
-        if window == nil { NSApp.hide(nil) }   // give focus back to the previous app
+        if window == nil { NSApp.hide(nil) }
     }
 
     // MARK: apps of closed groups
@@ -381,7 +368,6 @@ let openRequest = Notification.Name("app.mast.open")
         apps.count > 2 ? "\(apps[0].name) and \(apps.count - 1) more" : apps.map(\.name).joined(separator: " and ")
     }
 
-    /// Is blocking turned off at this moment?
     func isOff(_ t: Date) -> Bool { model.offUntil.map { t < $0 } ?? false }
 
     func handleGroups(_ now: Date) {
@@ -403,7 +389,6 @@ let openRequest = Notification.Name("app.mast.open")
         closedApps = ids
     }
 
-    /// Hides what the daemon is about to stop. It waits a few seconds for this.
     func handleSleep(_ ids: Set<String>) {
         let fresh = ids.subtracting(asleep)
         if !fresh.isEmpty, audioApps(input: false).contains(where: { a in fresh.contains { a.lowercased().hasPrefix($0) } }) { pauseMedia() }
@@ -426,7 +411,6 @@ let openRequest = Notification.Name("app.mast.open")
 
     @objc func appLaunched(_ n: Notification) { if let a = sleeping(n), let id = a.bundleIdentifier { sayAsleep(id, a.localizedName) } }
 
-    /// A click in the Dock brings a sleeping app to the front, where nothing would answer.
     @objc func appActivated(_ n: Notification) {
         guard let a = sleeping(n), let id = a.bundleIdentifier else { return }
         sayAsleep(id, a.localizedName)
@@ -438,7 +422,6 @@ let openRequest = Notification.Name("app.mast.open")
 
     // MARK: night time
 
-    /// Published every second by the daemon; an old file means it is not running.
     func nightStatus() -> [String: Any] {
         let o = readObject(Paths.night)
         guard let ts = o["ts"] as? Double, Date().timeIntervalSince1970 - ts < 15 else { return [:] }
@@ -464,7 +447,6 @@ let openRequest = Notification.Name("app.mast.open")
                 log("night ticket")
             }
         } else if nightTicket != nil { closeNight() }
-        // the Mac was turned on during night time: no extra time
         let id = ns["id"] as? String ?? ""
         if isNight, ns["natural"] as? Bool == false, id != nightToastId, now >= g {
             nightToastId = id
@@ -480,17 +462,15 @@ let openRequest = Notification.Name("app.mast.open")
         }
     }
 
-    /// A display was connected, removed or resized while a screen was covered.
     @objc func screensChanged() {
         if !windows.isEmpty, let v = breakView { let old = windows; windows = OverlayWindow.cover(v, fade: false); old.forEach { $0.close() } }
-        closeNight()   // comes back in the right place with the next tick
+        closeNight()
     }
 
     // MARK: hint in the top right corner, does not take focus
 
     func closeToasts() { toasts.forEach { $0.close() }; toasts = [] }
 
-    /// Several hints at once stand one under another.
     func showToast(_ message: String) {
         guard let p = cornerPanel(Hint(text: message), below: (toasts.last ?? nightTicket)?.frame.minY, clicks: false) else { return }
         toasts.append(p)

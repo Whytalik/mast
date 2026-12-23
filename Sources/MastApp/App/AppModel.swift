@@ -4,10 +4,10 @@ import SwiftUI
 /// Changes every second, so it is separate: only the views that show the countdown redraw.
 @MainActor final class PassClock: ObservableObject {
     @Published var time = "0:00"
-    @Published var progress = 0.0      // of the work time or the break
+    @Published var progress = 0.0
     @Published var caption = "until your break"
-    @Published var call: String?       // "On a call in Google Chrome"
-    @Published var callWaits = true    // the break will wait for it
+    @Published var call: String?
+    @Published var callWaits = true
 }
 
 enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", night = "Night", settings = "Settings"
@@ -24,10 +24,9 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     @Published var draft = MastConfig(setupDone: false)
     @Published var pinSet = false
     @Published var resetAt: Date?
-    @Published var guarded = false       // only an administrator resets a forgotten PIN
+    @Published var guarded = false
     @Published var serviceDown = false
-    @Published var offUntil: Date?       // blocking is turned off until then
-    /// Set up for someone else, but the PIN was not chosen yet.
+    @Published var offUntil: Date?
     @Published var pinExpected = UserDefaults.standard.bool(forKey: "pinExpected") { didSet { UserDefaults.standard.set(pinExpected, forKey: "pinExpected") } }
     @Published var sessionPin: String?
     @Published var sheet: PinSheet?
@@ -45,7 +44,6 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     var locked: Bool { pinSet && sessionPin == nil }
     var changed: Bool { draft != saved }
 
-    /// Picks up what the daemon has published. Unsaved edits are kept.
     func refresh() {
         let c = MastConfig.read(FileManager.default.contents(atPath: Paths.config)) ?? MastConfig(setupDone: false)
         if c != saved {
@@ -69,7 +67,7 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     }
 
     func save() async {
-        let sent = draft   // edits made while the daemon answers stay unsaved
+        let sent = draft
         guard let data = sent.encoded(), let o = try? JSONSerialization.jsonObject(with: data) else { return }
         if await run("apply", ["pin": sessionPin ?? "", "config": o]) { saved = sent; log("settings saved") }
     }
@@ -77,10 +75,9 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
         guard await run("check", ["pin": pin]) else { return false }
         sessionPin = pin; return true
     }
-    /// Everything opens for an hour. The PIN given here is not kept: the settings stay locked.
     func disableBlocking(_ pin: String? = nil) async -> Bool {
         guard await run("disable", ["pin": pin ?? sessionPin ?? ""]) else { return false }
-        showOff(readObject(Paths.night))   // the daemon publishes it before it answers
+        showOff(readObject(Paths.night))
         return true
     }
     func showOff(_ night: [String: Any]) {

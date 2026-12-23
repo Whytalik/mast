@@ -14,7 +14,6 @@ final class BoardTests: XCTestCase {
         let c = MastConfig(groups: [SiteGroup(name: "YouTube", domains: ["youtube.com"], allow: ["free"])],
                            night: NightConfig(enabled: true, apps: [ListedApp(id: "a.b.c", name: "A")]))
         let e = boardEvents(c, now: at(17, 30), due: at(18, 0), calendar: calendar)
-        // the second break would fall on 19:00, when free time begins
         XCTAssertEqual(e.map(\.kind.rawValue), ["rest", "free", "open", "warning", "close", "night", "morning"])
         XCTAssertEqual(e[1].until, at(21))
         XCTAssertEqual(e[5].detail, "1 app sleeps")

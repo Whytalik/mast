@@ -1,4 +1,3 @@
-// The mark: a mast with its sail, and the rope that ties you to it.
 import AppKit
 import SwiftUI
 
@@ -11,7 +10,6 @@ struct MastMark: Shape {
         if part == .wood {
             p.addRoundedRect(in: CGRect(origin: at(0.30, 0), size: CGSize(width: 0.13 * r.width, height: r.height)),
                              cornerSize: CGSize(width: r.width * 0.03, height: r.width * 0.03))
-            // the sail, full of wind
             p.move(to: at(0.50, 0.03))
             p.addQuadCurve(to: at(1.0, 0.55), control: at(0.98, 0.22))
             p.addLine(to: at(0.50, 0.55))

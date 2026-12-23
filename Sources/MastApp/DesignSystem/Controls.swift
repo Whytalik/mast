@@ -20,7 +20,6 @@ struct PlainButton: ButtonStyle {
     }
 }
 
-/// Filled with the signal color when on, an outline when off.
 struct InkToggle: ToggleStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var still
@@ -67,7 +66,6 @@ struct Stepper2: View {
     @Binding var value: Int
     var range: ClosedRange<Int>, step = 5
     private func move(_ d: Int) {
-        // from an odd value go to the next multiple of the step first
         let next = d > 0 ? (value / step + 1) * step : ((value + step - 1) / step - 1) * step
         value = min(max(next, range.lowerBound), range.upperBound)
     }
@@ -104,7 +102,6 @@ struct TimeStrip: View {
     private func set(_ start: Bool, _ off: Int) {
         let (a, b) = ends
         let sa = offset(a), sb = offset(b) == 0 ? 1440 : offset(b)
-        // the two ends never meet: equal times would mean nothing at all
         let lowest = start ? (sb == 1440 ? step : 0) : sa + step, highest = start ? sb - step : (sa == 0 ? 1440 - step : 1440)
         let v = min(max(off, lowest), highest) / step * step
         let m = (v + origin * 60) % 1440
@@ -184,7 +181,6 @@ struct BoardField: View {
     }
 }
 
-/// Lays chips out in lines.
 struct Flow: Layout {
     var gap: CGFloat = 6
     private func place(_ s: Subviews, _ width: CGFloat) -> (points: [CGPoint], size: CGSize) {

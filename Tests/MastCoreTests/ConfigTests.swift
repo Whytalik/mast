@@ -38,12 +38,12 @@ final class ConfigTests: XCTestCase {
     }
 
     func testNightBelongsToTheEveningItBegan() {
-        let n = NightConfig(enabled: true, days: [5])   // Fridays
+        let n = NightConfig(enabled: true, days: [5])
         XCTAssertTrue(n.active(at: at(6, 23), calendar: calendar))
         XCTAssertTrue(n.active(at: at(7, 3), calendar: calendar))
         XCTAssertFalse(n.active(at: at(7, 23), calendar: calendar))
         XCTAssertFalse(n.active(at: at(6, 3), calendar: calendar))
-        XCTAssertTrue(NightConfig(enabled: true, days: [7]).active(at: at(9, 3), calendar: calendar))   // Sunday into Monday
+        XCTAssertTrue(NightConfig(enabled: true, days: [7]).active(at: at(9, 3), calendar: calendar))
     }
 
     func testSanitizing() {
@@ -71,15 +71,15 @@ final class ConfigTests: XCTestCase {
 
     func testGraceOnlyWhenAGroupCloses() {
         var g = AppGate()
-        XCTAssertEqual(g.due(["a"], now: 0, grace: 60), ["a"])          // boot
-        XCTAssertEqual(g.due(["a", "b"], now: 1, grace: 60), ["a"])     // b has just closed
+        XCTAssertEqual(g.due(["a"], now: 0, grace: 60), ["a"])
+        XCTAssertEqual(g.due(["a", "b"], now: 1, grace: 60), ["a"])
         XCTAssertEqual(g.due(["a", "b"], now: 61, grace: 60), ["a", "b"])
         XCTAssertEqual(g.due([], now: 62, grace: 60), [])
         XCTAssertEqual(g.due(["b"], now: 63, grace: 60), [])
     }
 
     func testNightThatBeginsAfterMidnightBelongsToTheEveningBefore() {
-        let n = NightConfig(enabled: true, from: "00:30", to: "06:00", days: [5])   // Friday evening
+        let n = NightConfig(enabled: true, from: "00:30", to: "06:00", days: [5])
         XCTAssertTrue(n.active(at: at(7, 3), calendar: calendar))
         XCTAssertFalse(n.active(at: at(6, 3), calendar: calendar))
     }

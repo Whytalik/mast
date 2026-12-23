@@ -1,6 +1,5 @@
 #!/bin/bash
 # Installs Mast for all users of this Mac: app, blocking daemon, autostart.
-# Usage: ./scripts/install.sh  (asks for the administrator password itself)
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [ "$EUID" -eq 0 ] || exec sudo bash "$0" "$@"
@@ -14,7 +13,7 @@ USERS=$(ps -axo uid,comm | awk '/loginwindow/ {print $1}' | sort -u)
 mkdir -p "$SUP"
 cp "$ROOT/build/blockd" "$SUP/blockd"
 cp "$ROOT/Resources/adult.txt" "$ROOT/Resources/adult-popular.txt" "$SUP/"
-cp "$ROOT/scripts/uninstall.sh" "$SUP/uninstall.sh"   # stays when the Homebrew package is removed first
+cp "$ROOT/scripts/uninstall.sh" "$SUP/uninstall.sh"
 [ -f "$SUP/blocks.json" ] || cp "$ROOT/Resources/blocks.default.json" "$SUP/blocks.json"
 chown -R root:wheel "$SUP"
 chmod 755 "$SUP" "$SUP/blockd" "$SUP/uninstall.sh"; chmod 644 "$SUP/blocks.json" "$SUP/adult.txt" "$SUP/adult-popular.txt"
@@ -52,7 +51,6 @@ P
 chown root:wheel "$AGENT"; chmod 644 "$AGENT"
 
 # 3. Firefox with DNS-over-HTTPS ignores /etc/hosts
-# (set even without Firefox, so that installing it later does not open a way around)
 defaults write /Library/Preferences/org.mozilla.firefox EnterprisePoliciesEnabled -bool TRUE || true
 defaults write /Library/Preferences/org.mozilla.firefox DNSOverHTTPS -dict Enabled -bool false Locked -bool true || true
 

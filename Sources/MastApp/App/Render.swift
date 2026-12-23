@@ -66,7 +66,6 @@ import SwiftUI
     shot("hint", NSSize(width: 420, height: 90), Hint(text: "Break in 5 min"))
     shot("menu", NSSize(width: 332, height: 380), MenuPanelView(model: model(.overview), takeBreak: {}, open: {}))
     shot("icons", NSSize(width: 290, height: 180), IconGrid(chosen: "film") { _ in })
-    // the picture GitHub shows when the repository is linked; 1280 x 640 on a Retina display
     shot("social-preview", NSSize(width: 640, height: 320), HStack(spacing: 28) {
         AppIcon().scaleEffect(230 / 1024).frame(width: 130, height: 230)
         VStack(alignment: .leading, spacing: 8) {
@@ -77,7 +76,6 @@ import SwiftUI
     }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.ground))
     shot("icon", NSSize(width: 1024, height: 1024), AppIcon())
 
-    // For the README: the same screens as windows on a backdrop, so that they stand out from a dark page.
     let page = NSSize(width: 1120, height: 780)
     func window(_ v: some View) -> some View { v.frame(width: 960, height: 640).modifier(WindowFrame()) }
     func opened(_ t: Tab) -> AppModel { let m = model(t, pin: true); m.sessionPin = "0000"; return m }
@@ -99,7 +97,6 @@ import SwiftUI
     UserDefaults.standard.set(kept, forKey: "tab")
 }
 
-/// The sea at night, quiet enough to stay behind a window.
 private struct Backdrop<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {

@@ -7,7 +7,6 @@ extension SiteGroup {
                         "briefcase", "envelope", "cart", "bag", "creditcard", "chart.line.uptrend.xyaxis", "globe",
                         "airplane", "fork.knife", "sportscourt", "star", "flame", "bolt", "eye.slash"]
 
-    /// The chosen icon, or a guess from the sites until one is chosen.
     var symbol: String {
         if let icon, Self.icons.contains(icon) { return icon }
         let guesses = [("youtu", "play.rectangle"), ("instagram", "camera"), ("tiktok", "music.note"), ("netflix", "film"), ("twitch", "gamecontroller"),
@@ -16,7 +15,6 @@ extension SiteGroup {
     }
 }
 
-/// The group's icon as a button; a click shows the others.
 struct IconPicker: View {
     @Binding var group: SiteGroup
     @State private var shown = false

@@ -1,7 +1,5 @@
-// Time ranges such as "19:00-21:00". Shared by the app and the daemon.
 import Foundation
 
-/// Minutes since midnight for "HH:MM", or nil if it is not a time.
 public func minutes(_ s: String) -> Int? {
     let p = s.split(separator: ":")
     guard p.count == 2, let h = Int(p[0]), let m = Int(p[1]) else { return nil }

@@ -18,7 +18,6 @@ P
 (cd "$W" && swift build -c release --disable-sandbox 2>&1 | grep -E 'error|Compiling|Build' | tail -5)
 BIN="$W/.build/release"; [ -x "$BIN/MastApp" ] || exit 1
 
-# a stand-in app with unsaved text; it writes a counter, so that a stop is visible from outside
 mkdir -p "$T/Demo.app/Contents/MacOS"
 cat > "$T/demo.swift" <<'S'
 import AppKit
@@ -46,7 +45,7 @@ json.dump(c,open(sys.argv[2],'w'))" "$ROOT/Resources/blocks.default.json" "$S/bl
   SCENARIO=$1 DEMO="$T/Demo.app" "$BIN/MastApp" --sandbox "$S" -tab Overview > "$S/out" 2>&1 & P=$!; echo $P >> "$S/pid"
   (sleep 200; kill $P) >/dev/null 2>&1 & echo $! >> "$S/pid"
   wait $P 2>/dev/null; }
-ALL="${*:-window apps access}"; J=""   # or only the scenarios that were named
+ALL="${*:-window apps access}"; J=""
 for s in $ALL; do scenario "$s" & J="$J $!"; done; wait $J
 
 grep -hE '^(ok|FAIL)' "$T"/*/out
