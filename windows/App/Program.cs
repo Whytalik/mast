@@ -41,6 +41,11 @@ sealed class MastApp : Application
     {
         RequestedThemeVariant = ThemeVariant.Dark;
         Styles.Add(new FluentTheme());
+        foreach (var state in new[] { "", "PointerOver", "Focused", "Disabled" })
+        {
+            Resources["TextControlBackground" + state] = Ink.Faint;
+            Resources["TextControlBorderBrush" + state] = state == "Focused" ? Ink.Signal : Ink.Faint;
+        }
         Name = "Mast";
     }
 

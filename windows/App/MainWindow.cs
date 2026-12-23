@@ -115,11 +115,11 @@ sealed class MainWindow : Window
         const double tear = 78;
         static Control Fact(string icon, string name, string value) => Ui.Ends(Ui.Row(9, Ui.Icon(icon, 12).With(i => i.Width = 16), Ui.Soft(name)), Ui.Text(value));
         var off = model.OffUntil;
-        var disable = new InkButton(off is { } u ? "Blocking off until " + Ui.At(u) : "Disable blocking (1 h)", () => { if (model.Locked) { model.Sheet = Sheet.Disable; Draw(); } else _ = model.Disable(); }) { Name = "disable", IsEnabled = off == null && !model.Busy };
+        var disable = new InkButton(off is { } u ? "Blocking off until " + Ui.At(u) : "Disable blocking (1 h)", () => { if (model.Locked) { model.Sheet = Sheet.Disable; Draw(); } else _ = model.Disable(); }) { Name = "disable", HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = off == null && !model.Busy };
         var top = Ui.Column(0, time.With(t => t.LineHeight = 84), caption, new Border { Height = 3, CornerRadius = new(1.5), Background = Ink.Line, Child = progress, Margin = new(0, 14, 0, 0) }, callRow);
         var facts = Ui.Column(8, Fact(Glyph.Timer, "Work", $"{model.Saved.Work} min"), Fact(Glyph.Cup, "Break", $"{model.Saved.Rest} min"),
             Fact(Glyph.Check, "Breaks today", $"{model.State.Today}"), Fact(Glyph.Lock, "PIN", model.PinSet ? "On" : "Off"), disable.With(d => d.Margin = new(0, 6, 0, 0)));
-        var stub = new Panel { Height = tear, Children = { Pass.Tear(false), new InkButton("Take a break now", breaks.Take) { Name = "break", VerticalAlignment = VerticalAlignment.Center } } };
+        var stub = new Panel { Height = tear, Children = { Pass.Tear(false), new InkButton("Take a break now", breaks.Take) { Name = "break", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center } } };
         var inside = new DockPanel { Margin = new(20, 14, 20, 0) };
         DockPanel.SetDock(top, Dock.Top); DockPanel.SetDock(stub, Dock.Bottom); DockPanel.SetDock(facts, Dock.Bottom);
         facts.Margin = new(0, 0, 0, 14);
@@ -212,7 +212,7 @@ sealed class MainWindow : Window
         var id = model.Draft.Groups.IndexOf(g);
         var head = new InkButton(new Border { Background = Brushes.Transparent, MinHeight = 48, Child = Ui.Ends(Ui.Row(12, title, count),
                 Ui.Row(7, g.Enabled ? Ui.Icon(closed ? Glyph.Lock : Glyph.Unlock, 12, color) : null, Ui.Text(status, 13, color)), Ui.Icon(shown ? Glyph.Up : Glyph.Down, 10)) },
-            () => { if (!open.Remove(g)) open.Add(g); Draw(); }, Role.Bare) { Name = $"group {id}" }.Called($"{g.Name}, {status}, {(shown ? "hide" : "show")} the details");
+            () => { if (!open.Remove(g)) open.Add(g); Draw(); }, Role.Bare) { Name = $"group {id}", HorizontalAlignment = HorizontalAlignment.Stretch }.Called($"{g.Name}, {status}, {(shown ? "hide" : "show")} the details");
         var all = Ui.Column(0, head);
         if (shown)
         {
@@ -313,7 +313,7 @@ sealed class MainWindow : Window
         var c = model.Draft;
         Control Choice(string t, string d, bool on, bool other) => new InkButton(
             new Border { BorderBrush = on ? Ink.Signal : Ink.Line, BorderThickness = new(on ? 1.5 : 1), CornerRadius = new(5), Padding = new(16), Background = Brushes.Transparent, Child = Ui.Column(2, Ui.Text(t, 15, strong: true), Ui.Soft(d)) },
-            () => { someoneElse = other; Draw(); }, Role.Bare) { Name = t }.Called($"{t}, {(on ? "chosen" : "not chosen")}. {d}");
+            () => { someoneElse = other; Draw(); }, Role.Bare) { Name = t, HorizontalAlignment = HorizontalAlignment.Stretch }.Called($"{t}, {(on ? "chosen" : "not chosen")}. {d}");
         Control[] what = Step switch
         {
             0 => [Ui.Soft("Decide now, while it is easy. Mast keeps to it when it is not."), Choice("For me", "I set my own limits. I can add a PIN later.", !someoneElse, false),

@@ -83,7 +83,7 @@ sealed class Overlay
         var facts = Ui.Column(22, Fact("Back at", back), Fact("Phone", "Leave it"));
         DockPanel.SetDock(facts, Dock.Top);
         side.Children.Add(facts);
-        side.Children.Add(left <= 0 ? new Panel() : Ui.Column(8, Ui.Soft(left == 2 ? "Can wait twice" : "Can wait once more"), new InkButton("Postpone 5 min", postpone)).With(p => p.VerticalAlignment = VerticalAlignment.Bottom));
+        side.Children.Add(left <= 0 ? new Panel() : Ui.Column(8, Ui.Soft(left == 2 ? "Can wait twice" : "Can wait once more"), new InkButton("Postpone 5 min", postpone) { HorizontalAlignment = HorizontalAlignment.Stretch }).With(p => p.VerticalAlignment = VerticalAlignment.Bottom));
         var all = new DockPanel();
         var tear = new Panel { Width = 2, Margin = new(0, 22), Children = { Pass.Tear(true) } };
         DockPanel.SetDock(main, Dock.Left); DockPanel.SetDock(tear, Dock.Left);

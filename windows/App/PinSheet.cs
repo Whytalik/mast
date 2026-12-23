@@ -62,7 +62,7 @@ sealed class PinSheet : UserControl
         Show();
     }
 
-    static InkButton Link(string s, Action click) => new InkButton(Ui.Text(s).With(t => { t.TextDecorations = TextDecorations.Underline; t.TextAlignment = TextAlignment.Center; }), click, Role.Bare).Called(s);
+    static InkButton Link(string s, Action click) => new InkButton(Ui.Text(s).With(t => { t.TextDecorations = TextDecorations.Underline; t.TextAlignment = TextAlignment.Center; }), click, Role.Bare) { HorizontalAlignment = HorizontalAlignment.Center }.Called(s);
 
     void Close() { model.Sheet = Sheet.None; model.Error = null; model.Touch(); }
 
