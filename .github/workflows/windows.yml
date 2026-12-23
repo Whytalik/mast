@@ -1,0 +1,46 @@
+name: windows probe
+on:
+  push:
+    branches: [windows-prototype]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish windows/Probe -c Release -r win-x64 -o out
+      # The parts touch different things, so they run side by side, each with a journal of its own.
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $runs = foreach ($part in 'text', 'sleep', 'hosts', 'policies', 'calls') {
+            $env:MAST_PROBE_DIR = "$env:RUNNER_TEMP\journal-$part"
+            $p = Start-Process out\mast-probe.exe -ArgumentList 'selftest', $part -PassThru -NoNewWindow -RedirectStandardOutput "$part.log" -RedirectStandardError "$part.err"
+            $null = $p.Handle   # without it the exit code is lost
+            [pscustomobject]@{ Part = $part; Process = $p }
+          }
+          $bad = 0
+          foreach ($r in $runs) {
+            if (-not $r.Process.WaitForExit(240000)) { $r.Process.Kill(); Write-Output "$($r.Part): no end after 4 minutes"; $bad++ }
+            Write-Output "== $($r.Part), exit code $($r.Process.ExitCode)"
+            Get-Content "$($r.Part).log", "$($r.Part).err"
+            if ($r.Process.ExitCode -ne 0) { $bad++ }
+          }
+          exit $bad
+      - run: Copy-Item windows/README.md out/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mast-probe
+          path: out
+          retention-days: 30
