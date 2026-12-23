@@ -91,7 +91,7 @@ static class Calls
     {
         Ui.Say("""
 
-            5. A call
+            4. A call
             Looks at which programs use the microphone, the camera and the speakers. It records nothing and
             changes nothing, but names of programs that use them now go into the report. Close music and video first.
             You need a call with someone, or a test call: Zoom has one at zoom.us/test.

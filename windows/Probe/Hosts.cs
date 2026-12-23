@@ -60,7 +60,8 @@ static class HostsCheck
 
     public static void Remove()
     {
-        for (var attempt = 0; ; attempt++)
+        // the DNS service keeps the file to itself while it reads it
+        for (var t = Stopwatch.StartNew(); ;)
             try
             {
                 var now = Load();
@@ -74,7 +75,7 @@ static class HostsCheck
                 }
                 break;
             }
-            catch (IOException) when (attempt < 10) { Thread.Sleep(300); }
+            catch (IOException) when (t.Elapsed.TotalSeconds < 120) { Thread.Sleep(300); }
         Native.DnsFlushResolverCache();
         Journal.Remove("hosts");
     }
@@ -165,44 +166,36 @@ static class HostsCheck
         return Until("open again", Answer.Open, 15) && closed && stays;
     }
 
-    public const int Many = 80_000;
-    /// Made-up names: the real list of adult sites has no business on somebody else's computer.
-    public static bool Large(double watch)
+    /// Only for GitHub: 80,000 names stopped all lookups there for minutes. Goes up until Windows cannot follow.
+    public static int Largest(int[] sizes)
     {
-        var since = DateTime.UtcNow;
-        if (!Until("example.com opens before", Answer.Open, 5)) return false;
-        bool closed;
-        Speed("before");
+        var good = 0;
         int.TryParse(Ui.PowerShell("(Get-CimInstance Win32_Service -Filter \"Name='Dnscache'\").ProcessId"), out var pid);
-        Watchdog.Start();
-        try
+        Speed("no list");
+        foreach (var size in sizes)
         {
-            var cpu = DnsCpu(pid);
-            var t = Stopwatch.StartNew();
-            Add(Enumerable.Range(0, Many).Select(i => $"n{i}.mast.invalid").Append("example.com"));
-            closed = Until($"the last of {Many} entries works", Answer.Closed, 30);
-            Speed("long list");
-            Ui.Wait(watch);
-            Ui.Report($"DNS service: {(DnsCpu(pid) - cpu).TotalSeconds:0.0} s of CPU in {t.Elapsed.TotalSeconds:0} s" + (pid == 0 ? " (service not found)" : ""));
-            Stays();
-            Defender(since);
+            bool closed;
+            Watchdog.Start();
+            try
+            {
+                var cpu = DnsCpu(pid);
+                Add(Enumerable.Range(0, size).Select(i => $"n{i}.mast.invalid").Append("example.com"));
+                closed = Until($"{size} names, the last one works", Answer.Closed, 20);
+                if (closed) Speed($"{size} names");
+                Ui.Report($"{size} names: DNS service used {(DnsCpu(pid) - cpu).TotalSeconds:0.0} s of CPU");
+            }
+            finally { Remove(); }
+            if (!closed) break;
+            good = size;
         }
-        finally { Remove(); }
-        var open = Until("open again", Answer.Open, 30);
-        Speed("after");
-        return closed && open;
+        return good;
     }
 
     public static byte[] Bytes() => File.ReadAllBytes(path);
 
-    public static void Check(bool large)
+    public static void Check()
     {
-        Ui.Say(large ? $"""
-
-            3. A long list of blocked sites
-            Adds {Many} made-up names to the hosts file of Windows for about a minute, measures how fast
-            sites are found, and takes them out again. The internet may be slow meanwhile.
-            """ : """
+        Ui.Say("""
 
             2. A blocked site
             Adds example.com to the hosts file of Windows for about a minute, looks whether it is closed
@@ -210,8 +203,8 @@ static class HostsCheck
             leave it as it is and tell us; do not switch the antivirus off.
             """);
         Ui.Enter("Start?");
-        Ui.Report(large ? "HOSTS, long list" : "HOSTS, one site");
-        if (large) Large(20); else Small(60);
-        Ui.Ask(large ? "Did the internet work normally during the check?" : "Did the antivirus show a warning?");
+        Ui.Report("HOSTS");
+        Small(60);
+        Ui.Ask("Did the antivirus show a warning?");
     }
 }

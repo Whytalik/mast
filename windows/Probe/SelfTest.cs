@@ -122,8 +122,9 @@ static class SelfTest
         HostsCheck.Add(["example.com"]);
         using (var p = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["undo"]) { UseShellExecute = false })!) p.WaitForExit();
         Expect(before.SequenceEqual(HostsCheck.Bytes()) && !Journal.Pending, "hosts: undo after a crash, the same bytes");
-        Expect(HostsCheck.Large(5), "hosts: the long list works");
-        Expect(before.SequenceEqual(HostsCheck.Bytes()), "hosts: the same bytes after the long list");
+        var most = HostsCheck.Largest([1_000, 3_000, 10_000, 20_000]);
+        Expect(most >= 1_000, $"hosts: a list of {most} names works");
+        Expect(before.SequenceEqual(HostsCheck.Bytes()), "hosts: the same bytes after the lists");
     }
 
     static string Dump(string path)

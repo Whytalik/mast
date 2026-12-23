@@ -12,7 +12,7 @@ There is no Mast for Windows yet. This small program checks whether the hard par
 
 1. Unpack the zip into a folder and open `mast-probe.exe`.
 2. Windows may say "Windows protected your PC", because the program is not signed. If you got the file directly from the author of Mast, choose **More info**, then **Run anyway**.
-3. Go through the checks 1 to 5. Do number 1 three times: with a browser, with a chat app, and with Word or Notepad. Numbers 2 to 4 need administrator rights and open a second window.
+3. Go through the checks 1 to 4. Do number 1 three times: with a browser, with a chat app, and with Word or Notepad. Numbers 2 and 3 need administrator rights and open a second window.
 4. Read `mast-probe-report.txt`, which appears next to the program, and send it back.
 
 If the antivirus objects, do not switch it off. Tell us what it said: that is a result too.
@@ -23,9 +23,8 @@ If the antivirus objects, do not switch it off. Tell us what it said: that is a 
 |---|---|---|
 | 1. Sleep | hides and stops one app you choose | about 30 seconds, never more than a minute |
 | 2. One site | `example.com` in the hosts file of Windows | about a minute |
-| 3. Long list | 80,000 made-up names and `example.com` in the hosts file | about a minute |
-| 4. Browser rules | Chrome and Edge block `example.org` and use the DNS of Windows | until you have answered |
-| 5. Call | nothing, it only looks | |
+| 3. Browser rules | Chrome and Edge block `example.org` and use the DNS of Windows | until you have answered |
+| 4. Call | nothing, it only looks | |
 
 Every check puts back what it changed, also when you press Ctrl+C or close the window. After a power cut, start the program again, or run this in a terminal opened as administrator:
 
@@ -37,4 +36,4 @@ To remove it, finish the program, then delete its folder and `%LOCALAPPDATA%\Mas
 
 ## What is in the report
 
-Version of Windows, name of the antivirus, names of the apps you chose, names of programs that used the microphone, camera or speakers during check 5, measurements, and your answers. No window titles, file names, user name or paths. The program sends nothing anywhere; it only looks up addresses under `example.com` and `example.net`.
+Version of Windows, name of the antivirus, names of the apps you chose, names of programs that used the microphone, camera or speakers during check 4, measurements, and your answers. No window titles, file names, user name or paths. The program sends nothing anywhere; it only looks up the address of `example.com`.

@@ -36,16 +36,15 @@ static int Menu()
 
             1  An app falls asleep and wakes (try a browser, a chat, and Word or Notepad)
             2  A blocked site{(admin ? "" : "              (needs administrator)")}
-            3  A long list of blocked sites{(admin ? "" : "(needs administrator)")}
-            4  Rules for browsers{(admin ? "" : "          (needs administrator)")}
-            5  A call
+            3  Rules for browsers{(admin ? "" : "          (needs administrator)")}
+            4  A call
             0  Finish
             """);
         try
         {
             var c = Ui.Line("Number:");
             if (c == "0") break;
-            if (c is "2" or "3" or "4" && !admin)
+            if (c is "2" or "3" && !admin)
             {
                 Ui.Enter("This opens a second window with administrator rights.");
                 Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" })?.Dispose();
@@ -54,10 +53,9 @@ static int Menu()
             switch (c)
             {
                 case "1": Sleeper.Check(); break;
-                case "2": HostsCheck.Check(false); break;
-                case "3": HostsCheck.Check(true); break;
-                case "4": Policies.Check(); break;
-                case "5": Calls.Check(); break;
+                case "2": HostsCheck.Check(); break;
+                case "3": Policies.Check(); break;
+                case "4": Calls.Check(); break;
             }
         }
         catch (OperationCanceledException) { Ui.Report("stopped by the user"); if (Console.IsInputRedirected) break; }

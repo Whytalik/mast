@@ -70,7 +70,7 @@ static class Policies
     {
         Ui.Say($"""
 
-            4. Rules for browsers
+            3. Rules for browsers
             Tells Chrome and Edge to block {Site} and to use the DNS of Windows, until you have answered
             the questions. The browser says "managed by your organization" meanwhile.
             """);
