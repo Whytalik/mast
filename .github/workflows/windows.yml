@@ -23,6 +23,14 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build windows/Tests -c Release --artifacts-path out
       - run: dotnet build windows/Service -c Release --artifacts-path out
+      - run: dotnet build windows/Render -c Release --artifacts-path out
+      - name: Pictures of every screen
+        run: out/bin/Render/release/Render.exe screens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: screens
+          retention-days: 14
       - name: Rules
         run: out/bin/Tests/release/Tests.exe
       - name: Service
