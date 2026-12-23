@@ -78,7 +78,17 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
         sessionPin = pin; return true
     }
     /// Everything opens for an hour. The PIN given here is not kept: the settings stay locked.
-    func disableBlocking(_ pin: String? = nil) async -> Bool { await run("disable", ["pin": pin ?? sessionPin ?? ""]) }
+    func disableBlocking(_ pin: String? = nil) async -> Bool {
+        guard await run("disable", ["pin": pin ?? sessionPin ?? ""]) else { return false }
+        showOff(readObject(Paths.night))   // the daemon publishes it before it answers
+        return true
+    }
+    func showOff(_ night: [String: Any]) {
+        let off = (night["offUntil"] as? Double).map { Date(timeIntervalSince1970: $0) }
+        guard offUntil != off else { return }
+        log(off.map { "blocking off until " + hhmm($0) } ?? "blocking is back")
+        offUntil = off
+    }
     func setPin(_ new: String) async -> Bool {
         var body: [String: Any] = ["pin": sessionPin ?? "", "new": new]
         if pinExpected { body["guarded"] = true }

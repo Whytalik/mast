@@ -134,6 +134,7 @@ func handle(_ req: [String: Any]) {
         if let e = verify(given) { return reply(e) }
         offUntil = now + offTime
         writeJSON(["until": offUntil], offPath, mode: 0o600)
+        publishNight()   // before the answer, so that the app can show it at once
         reply(nil)
     case "check":
         reply(verify(given))
@@ -456,18 +457,40 @@ if args.contains("--once") || args.contains("--dry") || args.contains("--remove"
 var stopping: sig_atomic_t = 0
 signal(SIGTERM) { _ in stopping = 1 }
 signal(SIGINT) { _ in stopping = 1 }
+
+// Waits a second, or less when a request comes. The folder also changes for other reasons: those do not count.
+let requestFolder = open((requestPath as NSString).deletingLastPathComponent, O_EVTONLY)
+let folderEvents = kqueue()
+if requestFolder >= 0, folderEvents >= 0 {
+    var watch = kevent(ident: UInt(requestFolder), filter: Int16(EVFILT_VNODE), flags: UInt16(EV_ADD | EV_CLEAR), fflags: UInt32(NOTE_WRITE), data: 0, udata: nil)
+    kevent(folderEvents, &watch, 1, nil, 0, nil)
+}
+func waitForRequest() {
+    let end = ProcessInfo.processInfo.systemUptime + 1
+    Thread.sleep(forTimeInterval: 0.1)   // many requests in a row must not keep the daemon busy
+    var info = stat()
+    while stopping == 0, lstat(requestPath, &info) != 0 {
+        let left = end - ProcessInfo.processInfo.systemUptime
+        guard left > 0 else { return }
+        var event = kevent(), limit = timespec(tv_sec: 0, tv_nsec: Int(min(left, 0.99) * 1_000_000_000))
+        if kevent(folderEvents, nil, 0, &event, 1, &limit) < 0, errno != EINTR { Thread.sleep(forTimeInterval: left); return }
+    }
+}
+
 var counter = 0, wasOff = false
 while stopping == 0 {
     autoreleasepool {   // no run loop here, so nothing else frees temporary objects
-        if let r = takeRequest(), !r.isEmpty { handle(r); slowCycle() }
+        var asked = false
+        if let r = takeRequest(), !r.isEmpty { handle(r); publishStatus(); asked = true }
         tickNight()
         tickApps()
         publishNight()
         let off = blockingOff(at: Date().timeIntervalSince1970)
-        if counter % 20 == 0 || off != wasOff { slowCycle() }   // sites close again at once
+        // Last, because it can take seconds: apps wake and the app knows the new state before it.
+        if asked || counter % 20 == 0 || off != wasOff { slowCycle() }   // sites close again at once
         wasOff = off
     }
     counter += 1
-    Thread.sleep(forTimeInterval: 1)
+    waitForRequest()
 }
 wakeAll()

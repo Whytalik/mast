@@ -93,7 +93,16 @@ guard() { new guard; start; sleep 1; ask '{"id":"1","op":"setPin","new":"1234","
 off() { new off; bundle Plain.app test.mast.Off; run Plain.app; night 1 test.mast.Off; mv d/blocks.json.new d/blocks.json; A+=(--off-time 14); start; W=$!; sleep 6
   asleep $P; A1=$?; ask '{"id":"1","op":"setPin","new":"1234"}'; ask '{"id":"2","op":"disable","pin":"0000"}'
   ok "off: needs the PIN" '[ $A1 -eq 0 ] && grep -q "Wrong PIN" res && grep -q "0.0.0.0 instagram.com" hosts'
-  ask '{"id":"3","op":"disable","pin":"1234"}'; sleep 1.5; U=$(cat d/off.json)
+  python3 - <<'P'
+import json,os,time
+with open('req.tmp','w') as f: f.write('{"id":"3","op":"disable","pin":"1234"}')
+t=time.time(); os.rename('req.tmp','req')
+while time.time()-t<5 and json.load(open('res')).get('id')!='3': time.sleep(.01)
+q=time.time()-t<0.8 and 'offUntil' in json.load(open('d/night.json'))
+open('quick','w').write('yes' if q else 'no')
+P
+  ok "off: answered at once, already published" 'grep -q yes quick'
+  sleep 1.5; U=$(cat d/off.json)
   ok "off: sites open" 'cmp -s hosts hosts0 && ! grep -q URLBlocklist pol/com.google.Chrome.plist'; ok "off: app awake, also at night" 'awake $P'
   ask '{"id":"4","op":"disable","pin":"1234"}'; ok "off: cannot be made longer" 'grep -q "off already" res && [ "$U" = "$(cat d/off.json)" ]'
   kill $W; sleep 1.2; start; sleep 1.5; ok "off: survives a restart" 'awake $P && cmp -s hosts hosts0'
@@ -101,4 +110,4 @@ off() { new off; bundle Plain.app test.mast.Off; run Plain.app; night 1 test.mas
   sleep 8; ok "off: then asleep" 'asleep $P'; ask '{"id":"5","op":"disable","pin":"1234"}'; sleep 1.5; ok "off: works again afterwards" 'grep -q "\"ok\" : true" res && awake $P'; }
 
 for s in fresh hosts pin junk nightboot nightlate group guard off; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
-wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 48 ]
+wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 49 ]

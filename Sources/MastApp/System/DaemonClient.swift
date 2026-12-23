@@ -5,7 +5,15 @@ enum DaemonClient {
     /// Leaves a message without waiting: during shutdown there is no time for an answer.
     static func tell(_ op: String) {
         guard let d = try? JSONSerialization.data(withJSONObject: ["id": UUID().uuidString, "op": op]) else { return }
-        FileManager.default.createFile(atPath: Paths.request, contents: d, attributes: [.posixPermissions: 0o600])
+        post(d)
+    }
+
+    /// The daemon takes a request the moment it appears, so the file gets its name only when it is complete.
+    private static func post(_ data: Data) {
+        let new = Paths.request + "." + UUID().uuidString
+        try? FileManager.default.removeItem(atPath: Paths.request)
+        guard FileManager.default.createFile(atPath: new, contents: data, attributes: [.posixPermissions: 0o600]) else { return }
+        if rename(new, Paths.request) != 0 { unlink(new) }
     }
 
     /// Resets the PIN with an administrator password, asked for by macOS itself. nil when it worked.
@@ -25,10 +33,9 @@ enum DaemonClient {
         let id = UUID().uuidString
         var r = body; r["id"] = id; r["op"] = op
         guard let data = try? JSONSerialization.data(withJSONObject: r) else { return "Request failed." }
-        try? FileManager.default.removeItem(atPath: Paths.request)
-        FileManager.default.createFile(atPath: Paths.request, contents: data, attributes: [.posixPermissions: 0o600])
-        for _ in 0..<80 {
-            try? await Task.sleep(for: .milliseconds(250))
+        post(data)
+        for _ in 0..<200 {
+            try? await Task.sleep(for: .milliseconds(100))
             let o = readObject(Paths.result)
             if o["id"] as? String == id { return o["ok"] as? Bool == true ? nil : (o["error"] as? String ?? "Request failed.") }
         }
