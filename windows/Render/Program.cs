@@ -1,14 +1,18 @@
 // Every screen as a PNG with sample data: Render <folder>. Nothing appears on the display.
+// Render --icon <file.ico> draws the icon of the program.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using System.Text;
 using Mast.App;
 using Mast.Core;
 
-var folder = Directory.CreateDirectory(args[0]).FullName;
 AppBuilder.Configure<MastApp>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+
+if (args is ["--icon", var file]) { WriteIcon(file); return; }
+var folder = Directory.CreateDirectory(args[0]).FullName;
 
 Model Sample()
 {
@@ -43,3 +47,19 @@ var ticket = Overlay.Picture("9:58", Exercises.All[0], "14:50", 2);
 Shoot("break", new Window { Width = 1280, Height = 800, Background = Ink.Screen, Content = ticket });
 Shoot("hint", new Window { SizeToContent = SizeToContent.WidthAndHeight, Background = Ink.Screen, Content = Hint.Face("Break in 5 min") });
 MastApp.Picture(256).Save(Path.Combine(folder, "icon.png"), new PngBitmapEncoderOptions());
+
+static void WriteIcon(string file)
+{
+    var sizes = new[] { 16, 24, 32, 48, 256 };
+    var pictures = sizes.Select(n => { var m = new MemoryStream(); MastApp.Picture(n).Save(m, new PngBitmapEncoderOptions()); return m.ToArray(); }).ToList();
+    using var w = new BinaryWriter(File.Create(file), Encoding.ASCII);
+    w.Write((short)0); w.Write((short)1); w.Write((short)sizes.Length);
+    var at = 6 + 16 * sizes.Length;
+    for (var i = 0; i < sizes.Length; i++)
+    {
+        w.Write((byte)(sizes[i] % 256)); w.Write((byte)(sizes[i] % 256)); w.Write((short)0); w.Write((short)1); w.Write((short)32);
+        w.Write(pictures[i].Length); w.Write(at);
+        at += pictures[i].Length;
+    }
+    foreach (var p in pictures) w.Write(p);
+}
