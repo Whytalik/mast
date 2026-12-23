@@ -15,10 +15,23 @@ static class Clicks
     static int failed;
     static void Check(string what, bool ok) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}"); if (!ok) failed++; }
 
-    static async Task Settle(int ms = 60) { for (var i = 0; i < ms / 20; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); await Task.Delay(20); } }
+    static Task Settle() => Task.Delay(60);
     static async Task<bool> Until(Func<bool> f) { for (var i = 0; i < 100 && !f(); i++) await Settle(); return f(); }
 
-    public static async Task<int> Run()
+    /// The window needs somebody to deliver its events while the steps wait.
+    public static int Run()
+    {
+        var steps = Steps();
+        for (var t = System.Diagnostics.Stopwatch.StartNew(); !steps.IsCompleted; Thread.Sleep(5))
+        {
+            if (t.Elapsed.TotalSeconds > 60) { Console.WriteLine("FAIL no end after a minute"); return failed + 1; }
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+        return steps.GetAwaiter().GetResult();
+    }
+
+    static async Task<int> Steps()
     {
         var model = new Model();
         await model.Refresh();

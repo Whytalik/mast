@@ -12,7 +12,7 @@ using Mast.Core;
 
 AppBuilder.Configure<MastApp>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
 
-if (args is ["--clicks"]) { Environment.ExitCode = await Clicks.Run(); return; }
+if (args is ["--clicks"]) { Environment.ExitCode = Clicks.Run(); return; }
 if (args is ["--icon", var file]) { WriteIcon(file); return; }
 var folder = Directory.CreateDirectory(args[0]).FullName;
 
