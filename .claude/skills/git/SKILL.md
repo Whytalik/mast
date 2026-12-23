@@ -17,8 +17,10 @@ description: Git rules of Mast - when to commit, how to write the message, when 
 
 An earlier yes does not cover the next push. Before the first push to a public repository also search the whole history for personal data: `git log -p | grep -nF -e "$HOME" -e "$(git config --global user.email)"`.
 
-- Before the first release: work on `main`, no branches.
-- After it: `main` is what people install. Work on a short branch (`fix-hidden-break`), open a pull request, merge when CI is green.
+- `develop` is where work comes together. `main` is always the last release, and what people see first on GitHub: nothing goes there between releases.
+- Work on a short branch from `develop` (`fix-hidden-break`), open a pull request into `develop` (`gh pr create --base develop`), merge when CI is green.
+- A release moves `main` forward to `develop` without a pull request, see the `release` skill. A pull request from `develop` would be squashed, so the two would drift apart, and GitHub would delete `develop` after the merge.
+- An urgent fix of a release that cannot wait for what is on `develop`: branch from `main`, pull request into `main`, release it from there, then merge `main` into `develop` and push.
 - The pull request title follows the same rules, because it becomes the commit when squashed.
 - A release is a tag `vX.Y.Z` on `main`, equal to the version in `Resources/Info.plist`. The next version follows from the types since the last tag: `!` major, `feat` minor, otherwise patch.
 

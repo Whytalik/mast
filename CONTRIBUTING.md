@@ -14,6 +14,8 @@ To try the app and the daemon together without touching the system, point both a
 
 CI builds, runs `swift test` and `test-daemon.sh`, and installs the Homebrew formula. `test-app.sh` needs an unlocked screen, so run it yourself after changing the app.
 
+Branch from `develop` and open the pull request into `develop`, not `main`: `main` is the last release.
+
 Before a pull request, read the rules and reasons in [docs/architecture.md](docs/architecture.md), and [DESIGN.md](DESIGN.md) if you change the interface. No third-party packages.
 
 ## Commits
