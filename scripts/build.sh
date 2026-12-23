@@ -4,7 +4,6 @@ set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 mkdir -p build
-# no third-party packages or plugins; Homebrew already builds inside its own sandbox
 swift build -c release --disable-sandbox
 BIN="$(swift build -c release --disable-sandbox --show-bin-path)"
 cp "$BIN/MastApp" build/mast

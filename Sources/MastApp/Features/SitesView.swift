@@ -33,7 +33,7 @@ struct GroupRow: View {
     @Binding var group: SiteGroup
     var refuse: (String) -> Void
     var free: [String]
-    var allOpen = false   // blocking is off for an hour
+    var allOpen = false
     var expanded: Bool
     var toggle: () -> Void, remove: () -> Void
     @State private var typed = ""
@@ -50,7 +50,6 @@ struct GroupRow: View {
 
     @Environment(\.accessibilityReduceMotion) private var still
 
-    /// The header never changes; opening only adds the blocks below it.
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 0) {
@@ -77,7 +76,6 @@ struct GroupRow: View {
         .clipped()
     }
 
-    /// One block of the open card: a line above, its name at the left, the controls beside it.
     private func block<C: View>(_ icon: String, _ name: String, @ViewBuilder _ content: () -> C) -> some View {
         HStack(alignment: .top, spacing: 0) {
             HStack(spacing: 8) { Image(systemName: icon).font(.system(size: 12)).frame(width: 16).accessibilityHidden(true); Text(name).font(Face.text()) }

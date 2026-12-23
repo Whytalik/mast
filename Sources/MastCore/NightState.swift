@@ -2,9 +2,9 @@
 import Foundation
 
 public struct NightState: Codable, Equatable {
-    public var id: String          // the date the night began, so one night is one night across midnight
-    public var left: Int           // postponements left
-    public var natural: Bool       // we saw the night begin; otherwise the Mac was turned on during it
+    public var id: String
+    public var left: Int
+    public var natural: Bool
     public var graceEnd: Double
     public var pausedUntil: Double
 
@@ -16,7 +16,6 @@ public struct NightState: Codable, Equatable {
 
     public func enforcing(at now: Double) -> Bool { now >= max(graceEnd, pausedUntil) }
 
-    /// Postpone by 5 minutes. False if it is not allowed any more.
     public mutating func postpone(at now: Double) -> Bool {
         guard natural, left > 0, now < graceEnd else { return false }
         left -= 1
@@ -27,7 +26,6 @@ public struct NightState: Codable, Equatable {
 }
 
 extension NightState {
-    /// Blocking is off until a moment: the apps stay awake until then, and get the usual time to save work after it.
     public mutating func rest(until: Double, grace: Double = 60) {
         guard pausedUntil < until else { return }
         pausedUntil = until
@@ -35,7 +33,6 @@ extension NightState {
     }
 }
 
-/// The date on which the night that contains `now` began.
 public func nightId(from: String, to: String, now: Date, calendar: Calendar = .current) -> String {
     var d = now
     if let a = minutes(from), let b = minutes(to), a > b {

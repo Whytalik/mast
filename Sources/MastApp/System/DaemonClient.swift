@@ -2,7 +2,6 @@ import Foundation
 
 /// Sends a request to the root daemon and waits for its answer. The daemon checks the PIN and writes the settings.
 enum DaemonClient {
-    /// Leaves a message without waiting: during shutdown there is no time for an answer.
     static func tell(_ op: String) {
         guard let d = try? JSONSerialization.data(withJSONObject: ["id": UUID().uuidString, "op": op]) else { return }
         post(d)
@@ -16,7 +15,6 @@ enum DaemonClient {
         if rename(new, Paths.request) != 0 { unlink(new) }
     }
 
-    /// Resets the PIN with an administrator password, asked for by macOS itself. nil when it worked.
     static func resetAsAdministrator() async -> String? {
         guard Paths.sandbox == nil else { return "Not available in a trial run." }
         let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
@@ -28,7 +26,6 @@ enum DaemonClient {
         }
     }
 
-    /// nil when it worked, otherwise the text to show.
     @MainActor static func send(_ op: String, _ body: [String: Any] = [:]) async -> String? {
         let id = UUID().uuidString
         var r = body; r["id"] = id; r["op"] = op

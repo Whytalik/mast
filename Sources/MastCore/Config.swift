@@ -4,7 +4,6 @@ import Foundation
 
 public let allDays = [1, 2, 3, 4, 5, 6, 7]   // Monday is 1
 
-/// Apps Mast must never touch. Compared in lowercase.
 public let protectedApps: Set<String> = ["com.apple.finder", "com.apple.loginwindow", "com.apple.dock", "com.apple.systemuiserver",
                                          "com.apple.windowserver", "com.apple.systempreferences", "app.mast.mast"]
 
@@ -17,7 +16,6 @@ public func validRange(_ s: String) -> Bool {
     return p.count == 2 && p.allSatisfy { validTime($0) != nil }
 }
 
-/// "7:05" becomes "07:05"; nil if it is not a time of day.
 public func validTime(_ s: String?) -> String? {
     guard let s, s.range(of: #"^\d{1,2}:\d{2}$"#, options: .regularExpression) != nil,
           let m = minutes(s), m < 24 * 60, m % 60 == Int(s.suffix(2)) else { return nil }
@@ -35,15 +33,14 @@ private func validApps(_ apps: [ListedApp]) -> [ListedApp] {
         .map { ListedApp(id: $0.id, name: String($0.name.prefix(60))) }
 }
 
-/// Sites and apps that open and close together.
 public struct SiteGroup: Codable, Equatable {
     public var name: String
-    public var icon: String?       // name of a symbol; nil: the app picks one
+    public var icon: String?
     public var domains: [String]
-    public var apps: [ListedApp]   // asleep while the group is closed
-    public var allow: [String]     // "free" or ranges during which the group is open
+    public var apps: [ListedApp]
+    public var allow: [String]
     public var enabled: Bool
-    public var days: [Int]         // days on which the group is blocked at all
+    public var days: [Int]
 
     public init(name: String, icon: String? = nil, domains: [String], apps: [ListedApp] = [], allow: [String] = [], enabled: Bool = true, days: [Int] = allDays) {
         (self.name, self.icon, self.domains, self.apps) = (name, icon, domains, apps)
@@ -76,7 +73,7 @@ public struct NightConfig: Codable, Equatable {
     public var enabled: Bool
     public var from: String
     public var to: String
-    public var days: [Int]         // evenings on which night time begins
+    public var days: [Int]
     public var apps: [ListedApp]
 
     public init(enabled: Bool = false, from: String = "21:00", to: String = "06:00", days: [Int] = allDays, apps: [ListedApp] = []) {
@@ -102,7 +99,7 @@ public struct NightConfig: Codable, Equatable {
 }
 
 public struct MastConfig: Codable, Equatable {
-    public var setupDone: Bool     // false only in the default file: nothing is limited before the first launch is finished
+    public var setupDone: Bool
     public var work: Int
     public var rest: Int
     public var breakDays: [Int]
@@ -159,7 +156,6 @@ public struct MastConfig: Codable, Equatable {
         return c
     }
 
-    /// The hosts file has no wildcards, so the usual side doors of a site are closed by name.
     static let commonSubdomains = ["www", "m", "mobile", "old", "new", "web", "app"]
 
     public func blockedDomains(at date: Date, calendar: Calendar = .current) -> [String] {
@@ -176,14 +172,12 @@ public struct MastConfig: Codable, Equatable {
             .map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }).sorted()
     }
 
-    /// Apps whose group is closed; the names are for messages.
     public func blockedApps(at date: Date, calendar: Calendar = .current) -> [ListedApp] {
         guard setupDone else { return [] }
         return groups.filter { !$0.apps.isEmpty && $0.blocked(at: date, free: free, calendar: calendar) }.flatMap(\.apps)
             .filter { !protectedApps.contains($0.id.lowercased()) }
     }
 
-    /// Until when an app may not be used; nil if it may be used now or not within a day.
     public func asleepUntil(_ id: String, now: Date, calendar: Calendar = .current) -> Date? {
         let id = id.lowercased(), start = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60)
         return (1...1440).lazy.map { start.addingTimeInterval(Double($0) * 60) }.first { t in
@@ -194,7 +188,6 @@ public struct MastConfig: Codable, Equatable {
 
     public func isFree(_ date: Date, calendar: Calendar = .current) -> Bool { free.contains { inRange($0, date, calendar: calendar) } }
 
-    /// Does the break timer run at this moment (night is decided by the daemon)?
     public func breaksRun(at date: Date, calendar: Calendar = .current) -> Bool {
         setupDone && breakDays.contains(weekday(date, calendar: calendar)) && !isFree(date, calendar: calendar)
     }

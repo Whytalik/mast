@@ -34,7 +34,6 @@ awake() { alive "$1" && ! asleep "$1"; }
 
 fresh() { new fresh; cp "$ROOT/Resources/blocks.default.json" d/blocks.json; "$D" --once "${A[@]}" >/dev/null 2>&1
   ok "fresh install: nothing blocked" 'cmp -s hosts hosts0'
-  # everything but one harmless path, in case the guard is broken
   "$D" --once --dir "$S/d" --hosts "$S/hosts" --request "$S/req" --result "$S/res" >/dev/null 2>&1; R=$?; ok "trial run without all paths refused" '[ $R -eq 64 ]'; }
 hosts() { new hosts; "$D" --once "${A[@]}" >/dev/null 2>&1
   ok "hosts: sites blocked" 'grep -q "^0.0.0.0 instagram.com" hosts'
@@ -73,7 +72,6 @@ nightlate() { new nightlate; bundle Plain.app test.mast.Late; run Plain.app; sta
   sleep 1; ok "night enabled late: grace first" 'awake $P'; sleep 9; ok "night enabled late: then asleep" 'asleep $P'
   ask '{"id":"2","op":"leaving"}'; sleep 1.3; ok "shutdown: apps wake to answer" 'awake $P'; }
 
-# an app in a group: sleeps with the group, is refused when opened later, wakes when the group opens
 group() { new group; bundle Plain.app test.mast.Group; run Plain.app; start; sleep 1.5; ok "group: app outside groups runs" 'awake $P'
   set_group() { python3 -c "
 import json,sys; c=json.load(open('d/blocks.json')); c['groups'][0].update(apps=[{'id':'test.mast.group','name':'G'}],allow=[],enabled=sys.argv[1]=='1'); json.dump(c,open('new','w'))" "$1"
@@ -82,14 +80,12 @@ import json,sys; c=json.load(open('d/blocks.json')); c['groups'][0].update(apps=
   sleep 9; ok "group: then app asleep" 'asleep $P'; set_group 0; sleep 1.5; ok "group: open again, app awake" 'awake $P'
   kill -9 $P; set_group 1; sleep 6; run Plain.app; sleep 2.5; ok "group: app opened while closed is refused" '! alive $P'; }
 
-# a PIN that only an administrator resets; damaged settings
 guard() { new guard; start; sleep 1; ask '{"id":"1","op":"setPin","new":"1234","guarded":true}'; ask '{"id":"2","op":"forgot"}'
   ok "guarded pin: waiting does not reset it" 'grep -q "Only an administrator" res && ! grep -q resetAt d/pin.json'
   ask '{"id":"3","op":"guardPin","pin":"0000","value":false}'; ok "guarded pin: cannot be loosened without it" 'grep -q "Wrong PIN" res && grep -q "\"guarded\" : true" d/pin.json'
   "$D" --reset-pin "${A[@]}"; ask '{"id":"4","op":"check"}'; ok "guarded pin: administrator resets it" '[ ! -e d/pin.json ] && grep -q "\"ok\" : true" res'
   cp d/blocks.json good; printf '{"free": [' > d/blocks.json; "$D" --once "${A[@]}" >/dev/null 2>&1; ok "damaged settings: last good ones come back" 'cmp -s good d/blocks.json'; }
 
-# blocking turned off for a while: everything opens, a second request is refused, everything closes again
 off() { new off; bundle Plain.app test.mast.Off; run Plain.app; night 1 test.mast.Off; mv d/blocks.json.new d/blocks.json; A+=(--off-time 14); start; W=$!; sleep 6
   asleep $P; A1=$?; ask '{"id":"1","op":"setPin","new":"1234"}'; ask '{"id":"2","op":"disable","pin":"0000"}'
   ok "off: needs the PIN" '[ $A1 -eq 0 ] && grep -q "Wrong PIN" res && grep -q "0.0.0.0 instagram.com" hosts'

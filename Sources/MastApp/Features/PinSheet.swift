@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A pad for 4 to 8 digits. Works with the mouse and with the number keys.
 struct PinSheet: View {
     @ObservedObject var model: AppModel
     var mode: AppModel.PinSheet

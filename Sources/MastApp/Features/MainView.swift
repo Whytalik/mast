@@ -22,7 +22,7 @@ struct MainView: View {
             .disabled(model.sheet != nil).accessibilityHidden(model.sheet != nil)
             if let s = model.sheet { PinSheet(model: model, mode: s) }
         }
-        .ignoresSafeArea()   // the title bar is transparent, the content starts under it
+        .ignoresSafeArea()
         .frame(minWidth: 860, minHeight: 600)
         .preferredColorScheme(.dark)
     }
@@ -59,7 +59,6 @@ struct TabBar: View {
     }
 }
 
-/// The time left, what it is until, and how much has passed.
 struct Countdown: View {
     @ObservedObject var clock: PassClock
     var size: CGFloat
@@ -89,7 +88,6 @@ struct Countdown: View {
     }
 }
 
-/// Always at the left: the next break, the rhythm, today.
 struct PassView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var clock: PassClock
@@ -142,7 +140,6 @@ struct SaveBar: View {
     }
 }
 
-/// Settings can be read without the PIN, but not changed.
 struct LockLine: View {
     @ObservedObject var model: AppModel
     private func line(_ text: String) -> some View {
@@ -173,7 +170,6 @@ struct LockLine: View {
     }
 }
 
-/// The plate every section and group sits on.
 struct Card<C: View>: View {
     @ViewBuilder var content: C
     var body: some View {

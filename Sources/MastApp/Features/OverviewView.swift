@@ -46,7 +46,6 @@ extension BoardEvent {
     }
 }
 
-/// Color sits only in the time: yellow opens, blue belongs to the night.
 struct EventRow: View {
     var event: BoardEvent
     var next: Bool
@@ -63,7 +62,6 @@ struct EventRow: View {
     }
 }
 
-/// Breaks taken, Monday to Sunday, as plain figures: no goal, no score.
 struct WeekStrip: View {
     var history: [String: Int]
     var body: some View {

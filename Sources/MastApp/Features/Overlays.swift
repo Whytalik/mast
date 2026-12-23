@@ -4,8 +4,6 @@ import SwiftUI
 
 @MainActor final class OverlayClock: ObservableObject { @Published var time = "" }
 
-/// The ticket of a full screen: what is going on at the left, the stub with the way out at the right.
-/// Dark on almost black, so that a break at night does not light up the room.
 private struct Ticket<Stub: View>: View {
     var icon: String, title: String, time: String, timeLabel: String, message: String
     var tint = Ink.text, accent = Ink.signal
@@ -68,7 +66,6 @@ struct BreakScreen: View {
     }
 }
 
-/// The last minute before the night: a small ticket in the corner, so the apps stay within reach.
 struct NightTicket: View {
     @ObservedObject var clock: OverlayClock
     var to: String
@@ -132,7 +129,6 @@ final class OverlayWindow: NSWindow {
     }
 }
 
-/// Something small in the top right corner that does not take the focus.
 @MainActor func cornerPanel<V: View>(_ view: V, below: CGFloat?, clicks: Bool) -> NSPanel? {
     guard let screen = NSScreen.main else { return nil }
     let host = NSHostingView(rootView: view)

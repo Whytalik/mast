@@ -15,8 +15,8 @@ let statusPath = dir + "/status.json"
 let adultPath = dir + "/adult.txt"
 let hostsPath = option("--hosts", "/etc/hosts")
 let policyDir = option("--policy-dir", "/Library/Managed Preferences")
-let nightGrace = Double(option("--grace", "60")) ?? 60   // time to save work; shorter in tests
-let offTime = Double(option("--off-time", "3600")) ?? 3600   // how long blocking can be turned off; shorter in tests
+let nightGrace = Double(option("--grace", "60")) ?? 60
+let offTime = Double(option("--off-time", "3600")) ?? 3600
 let requestPath = option("--request", "/Users/Shared/mast-request.json")
 let resultPath = option("--result", "/Users/Shared/mast-result.json")
 let dry = args.contains("--dry")
@@ -26,7 +26,6 @@ let day: TimeInterval = 24 * 3600
 
 func readConfig() -> MastConfig? { MastConfig.read(FileManager.default.contents(atPath: configPath)) }
 
-/// Keeps a copy of the last good settings and puts it back when the file is damaged or gone.
 func guardConfig() {
     let fm = FileManager.default, copy = dir + "/blocks.backup.json"
     let now = fm.contents(atPath: configPath), kept = fm.contents(atPath: copy)
@@ -64,7 +63,6 @@ func validPin(_ s: String) -> Bool { s.range(of: #"^\d{4,8}$"#, options: .regula
 
 var pin: [String: Any]? = readJSON(pinPath)
 
-// nil means allowed, otherwise the error text
 func verify(_ attempt: String) -> String? {
     guard var p = pin else { return nil }
     let now = Date().timeIntervalSince1970
@@ -83,9 +81,8 @@ func verify(_ attempt: String) -> String? {
 
 // MARK: blocking turned off for an hour
 
-let offPath = dir + "/off.json"   // kept in a file, so that a restart does not cut the hour short
+let offPath = dir + "/off.json"
 var offUntil = readJSON(offPath)?["until"] as? Double ?? 0
-/// Never longer than the hour, also when the clock of the Mac was set back.
 func blockingOff(at now: Double) -> Bool { now < offUntil && offUntil - now <= offTime }
 
 // The request lies in a folder anyone can write to. Links are not followed, a pipe cannot make us wait,
@@ -94,7 +91,6 @@ func takeRequest() -> [String: Any]? {
     var info = stat()
     guard lstat(requestPath, &info) == 0 else { return nil }
     guard info.st_mode & S_IFMT == S_IFREG else {
-        // not a file: move it aside, so it cannot block real requests; never delete folders of others
         if unlink(requestPath) != 0 { rename(requestPath, requestPath + ".junk-" + UUID().uuidString) }
         return [:]
     }
@@ -110,7 +106,7 @@ func takeRequest() -> [String: Any]? {
 func handle(_ req: [String: Any]) {
     let fm = FileManager.default
     guard let id = req["id"] as? String else { return }
-    pin = readJSON(pinPath)   // an administrator may have reset it
+    pin = readJSON(pinPath)
     let op = req["op"] as? String ?? ""
     let given = req["pin"] as? String ?? ""
     func reply(_ error: String?) { writeJSON(["id": id, "ok": error == nil, "error": error ?? ""], resultPath, mode: 0o644) }
@@ -129,12 +125,12 @@ func handle(_ req: [String: Any]) {
         saveNight()
         publishNight()
         reply(nil)
-    case "disable":    // everything opens for an hour; it cannot be made longer while it lasts
+    case "disable":
         if blockingOff(at: now) { return reply("Blocking is off already.") }
         if let e = verify(given) { return reply(e) }
         offUntil = now + offTime
         writeJSON(["until": offUntil], offPath, mode: 0o600)
-        publishNight()   // before the answer, so that the app can show it at once
+        publishNight()
         reply(nil)
     case "check":
         reply(verify(given))
@@ -156,13 +152,13 @@ func handle(_ req: [String: Any]) {
                                 "guarded": req["guarded"] as? Bool ?? pin?["guarded"] as? Bool ?? false]
         pin = p; writeJSON(p, pinPath, mode: 0o600)
         reply(nil)
-    case "guardPin":   // who may reset a forgotten PIN: an administrator, or anyone after 24 hours
+    case "guardPin":
         if let e = verify(given) { return reply(e) }
         guard var p = pin else { return reply("There is no PIN yet.") }
         p["guarded"] = req["value"] as? Bool ?? false; p["resetAt"] = nil
         pin = p; writeJSON(p, pinPath, mode: 0o600)
         reply(nil)
-    case "leaving":    // the Mac shuts down or the user logs out: apps must be awake to answer
+    case "leaving":
         if now - leavingSince > 600 { leavingSince = now }
         reply(nil)
     case "removePin":
@@ -200,13 +196,13 @@ func saveNight() {
     writeJSON(o, nightStatePath, mode: 0o600)
 }
 var prevNight: Bool?
-var nightWasOff = false   // night time was disabled on the previous tick
+var nightWasOff = false
 var lastLoop = Date()
 var bundleIds: [String: (id: String, changed: Int)] = [:]
 
 var asleepIds: Set<String> = []
 var leavingSince = 0.0
-var refused: (id: String, at: Double) = ("", 0)   // the last app that was not allowed to open
+var refused: (id: String, at: Double) = ("", 0)
 
 func publishNight() {
     var out: [String: Any] = ["active": false]
@@ -221,7 +217,6 @@ func publishNight() {
     writeJSON(out, nightPublicPath, mode: 0o644)
 }
 
-// Cached by path and modification time: swapping Info.plist under a known path does not help.
 func bundleId(_ appPath: String) -> String? {
     let plist = appPath + "/Contents/Info.plist"
     var info = stat()
@@ -233,7 +228,6 @@ func bundleId(_ appPath: String) -> String? {
     return id.isEmpty ? nil : id
 }
 
-/// Running processes of the listed apps. A listed app hidden inside another bundle is still the listed app.
 func processes(of ids: Set<String>) -> [String: Set<Proc>] {
     var out = Dictionary(uniqueKeysWithValues: ids.map { ($0, Set<Proc>()) })
     guard !ids.isEmpty else { return out }
@@ -257,7 +251,6 @@ func process(_ pid: pid_t) -> Proc? {
     return Proc(pid: pid, start: Double(i.pbi_start_tvsec) + Double(i.pbi_start_tvusec) / 1_000_000)
 }
 
-/// Signals a process only if it is still the same one.
 func signal(_ p: Proc, _ sig: Int32) { if process(p.pid) == p { kill(p.pid, sig) } }
 
 // Which processes sleep is also kept in a file: if the daemon dies, the next one must be able to wake them.
@@ -272,7 +265,7 @@ func wakeAll() {
 
 var gate = AppGate()
 func tickApps() {
-    guard let c = readConfig() else { return }   // damaged for a moment: leave everything as it is
+    guard let c = readConfig() else { return }
     let now = Date(), t = now.timeIntervalSince1970
     let off = blockingOff(at: t)
     var ids = gate.due(off ? [] : Set(c.blockedApps(at: now).map { $0.id.lowercased() }), now: t, grace: nightGrace)
@@ -315,7 +308,6 @@ func tickNight() {
 
 // MARK: hosts
 
-// The adult list is long, so the file is rebuilt only when its inputs or the file itself changed.
 var hostsKey = ""
 func fileStamp(_ path: String) -> String {
     var i = stat()
@@ -331,7 +323,6 @@ func applyHosts() {
     let inputs = plan.domains.joined(separator: " ") + "|\(plan.adult)|" + fileStamp(adultPath) + "|"
     if hostsKey == inputs + fileStamp(hostsPath) { return }
     defer { hostsKey = inputs + fileStamp(hostsPath) }
-    // Other tools may have left bytes that are not UTF-8. Latin-1 reads and writes any byte unchanged.
     var encoding = String.Encoding.utf8, current = ""
     if FileManager.default.fileExists(atPath: hostsPath) {
         guard let d = FileManager.default.contents(atPath: hostsPath) else { print("hosts not readable, leaving it as is"); return }
@@ -369,7 +360,7 @@ func applyBrowserPolicies() {
     let off = blockingOff(at: Date().timeIntervalSince1970)
     let adult = !off && c.map { $0.adult && $0.setupDone } == true ? popularAdult() : []
     let own = off ? [] : c?.alwaysBlockedSites ?? []
-    let sites = Array((own + adult.filter { !own.contains($0) }).prefix(900))   // browsers read 1000
+    let sites = Array((own + adult.filter { !own.contains($0) }).prefix(900))
     let changed = chromiumBrowsers.filter { applyBrowserPolicy($0, sites: sites) }
     // The preferences service of macOS keeps the old policy of a browser that has already run, until it is started
     // again. launchd does that by itself, and every program that asks for a setting waits for it.
@@ -386,7 +377,6 @@ func applyFirefox(_ patterns: [String]) {
     let path = args.contains("--policy-dir") ? policyDir + "/org.mozilla.firefox" : "/Library/Preferences/org.mozilla.firefox"
     let now = (NSDictionary(contentsOfFile: path + ".plist")?["WebsiteFilter"] as? [String: Any])
     if now?["Block"] as? [String] ?? [] == patterns || dry { return }
-    // a filter that is not ours is left alone
     if let b = now?["Block"] as? [String], !b.allSatisfy({ p in popularAdult().contains { p == "*://*.\($0)/*" } }) { return }
     let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
     p.arguments = patterns.isEmpty ? ["delete", path, "WebsiteFilter"]
@@ -395,7 +385,6 @@ func applyFirefox(_ patterns: [String]) {
     try? p.run(); p.waitUntilExit()
 }
 
-/// True when the file has changed.
 func applyBrowserPolicy(_ id: String, sites: [String]) -> Bool {
     let fm = FileManager.default
     let path = policyDir + "/" + id + ".plist"
@@ -421,7 +410,7 @@ func applyBrowserPolicy(_ id: String, sites: [String]) -> Bool {
 }
 
 func slowCycle() {
-    NSTimeZone.resetSystemTimeZone()   // a long-running process keeps the old zone otherwise
+    NSTimeZone.resetSystemTimeZone()
     guardConfig()
     pin = readJSON(pinPath)
     if let p = pin, let r = p["resetAt"] as? Double, Date().timeIntervalSince1970 >= r {
@@ -440,9 +429,9 @@ if geteuid() != 0, !dry, !["--dir", "--hosts", "--request", "--result", "--polic
     exit(64)
 }
 
-umask(0o077)   // private by default; public files get their mode explicitly
+umask(0o077)
 
-if args.contains("--reset-pin") {   // run by an administrator from the app
+if args.contains("--reset-pin") {
     try? FileManager.default.removeItem(atPath: pinPath); pin = nil
     publishStatus()
     exit(0)
@@ -453,12 +442,10 @@ if args.contains("--once") || args.contains("--dry") || args.contains("--remove"
     slowCycle()
     exit(0)
 }
-// Stopping the daemon must not leave anything asleep.
 var stopping: sig_atomic_t = 0
 signal(SIGTERM) { _ in stopping = 1 }
 signal(SIGINT) { _ in stopping = 1 }
 
-// Waits a second, or less when a request comes. The folder also changes for other reasons: those do not count.
 let requestFolder = open((requestPath as NSString).deletingLastPathComponent, O_EVTONLY)
 let folderEvents = kqueue()
 if requestFolder >= 0, folderEvents >= 0 {
@@ -467,7 +454,7 @@ if requestFolder >= 0, folderEvents >= 0 {
 }
 func waitForRequest() {
     let end = ProcessInfo.processInfo.systemUptime + 1
-    Thread.sleep(forTimeInterval: 0.1)   // many requests in a row must not keep the daemon busy
+    Thread.sleep(forTimeInterval: 0.1)
     var info = stat()
     while stopping == 0, lstat(requestPath, &info) != 0 {
         let left = end - ProcessInfo.processInfo.systemUptime
@@ -479,15 +466,14 @@ func waitForRequest() {
 
 var counter = 0, wasOff = false
 while stopping == 0 {
-    autoreleasepool {   // no run loop here, so nothing else frees temporary objects
+    autoreleasepool {
         var asked = false
         if let r = takeRequest(), !r.isEmpty { handle(r); publishStatus(); asked = true }
         tickNight()
         tickApps()
         publishNight()
         let off = blockingOff(at: Date().timeIntervalSince1970)
-        // Last, because it can take seconds: apps wake and the app knows the new state before it.
-        if asked || counter % 20 == 0 || off != wasOff { slowCycle() }   // sites close again at once
+        if asked || counter % 20 == 0 || off != wasOff { slowCycle() }
         wasOff = off
     }
     counter += 1

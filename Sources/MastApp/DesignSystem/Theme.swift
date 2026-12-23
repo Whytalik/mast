@@ -1,18 +1,17 @@
-// The look of Mast: a small, quiet departure board. All colors, sizes and type live here; see DESIGN.md.
 import SwiftUI
 
 /// Dark at all hours: Mast must never light up a room.
 enum Ink {
     static let ground = Color(hex: 0x11161D)
-    static let raised = Color(hex: 0x171D26)      // the pass and dialogs
-    static let faint = Color(hex: 0x202833)       // quiet buttons, fields, chosen days
-    static let line = Color(hex: 0x28313D)        // hairlines and empty tracks
+    static let raised = Color(hex: 0x171D26)
+    static let faint = Color(hex: 0x202833)
+    static let line = Color(hex: 0x28313D)
     static let text = Color(hex: 0xE8EBEE)
-    static let soft = Color(hex: 0x95A1AF)        // secondary text
-    static let signal = Color(hex: 0xF0C850)      // open, on, now, the main button
-    static let night = Color(hex: 0x8FAEF5)       // everything about the night
-    static let stop = Color(hex: 0xFF8A73)        // errors and removing
-    static let screen = Color(hex: 0x07090D)      // break and night screens
+    static let soft = Color(hex: 0x95A1AF)
+    static let signal = Color(hex: 0xF0C850)
+    static let night = Color(hex: 0x8FAEF5)
+    static let stop = Color(hex: 0xFF8A73)
+    static let screen = Color(hex: 0x07090D)
 }
 
 enum Space {
@@ -26,11 +25,9 @@ enum Face {
     static func text(_ size: CGFloat = 14, strong: Bool = false) -> Font {
         .system(size: size - 0.5, weight: strong ? .medium : .regular).monospacedDigit()
     }
-    /// Times and countdowns: narrow, like the lettering of a board.
     static func figure(_ size: CGFloat) -> Font { .system(size: size * 0.92, weight: .medium).width(.condensed).monospacedDigit() }
 }
 
-/// From 20:00 to 7:00 full-screen views are dimmer and appear slowly.
 func isEvening(_ d: Date = Date()) -> Bool { let h = Calendar.current.component(.hour, from: d); return h >= 20 || h < 7 }
 
 extension Color {

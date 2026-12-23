@@ -1,4 +1,3 @@
-// What opens from the menu bar icon: the countdown, what comes next, two buttons.
 import AppKit
 import SwiftUI
 
@@ -43,7 +42,6 @@ struct MenuPanelView: View {
     }
 }
 
-/// Takes the keyboard without bringing Mast to the front; closes on a click elsewhere or Escape.
 @MainActor final class MenuPanel: NSPanel, NSWindowDelegate {
     private weak var button: NSStatusBarButton?
     private(set) var closedAt = Date.distantPast
@@ -68,7 +66,7 @@ struct MenuPanelView: View {
 
     func show() {
         makeKeyAndOrderFront(nil)
-        DispatchQueue.main.async { self.button?.highlight(true) }   // the button clears it when the click ends
+        DispatchQueue.main.async { self.button?.highlight(true) }
     }
     override func cancelOperation(_ sender: Any?) { close() }
     override func close() { closedAt = Date(); button?.highlight(false); super.close() }
