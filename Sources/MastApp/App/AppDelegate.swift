@@ -210,14 +210,10 @@ let openRequest = Notification.Name("app.mast.open")
         let ns = nightStatus()
         let down = config.setupDone && ns.isEmpty && now.timeIntervalSince(startedAt) > 20
         if model.serviceDown != down { model.serviceDown = down }
-        let off = (ns["offUntil"] as? Double).map { Date(timeIntervalSince1970: $0) }
-        if model.offUntil != off {
-            log(off.map { "blocking off until " + hhmm($0) } ?? "blocking is back")
-            model.offUntil = off
-        }
+        model.showOff(ns)
         let night = ns["active"] as? Bool ?? false
         let free = config.setupDone && config.isFree(now)
-        let runs = config.breaksRun(at: now) && !night && off == nil   // no break in the open hour; the work time starts again after it
+        let runs = config.breaksRun(at: now) && !night && model.offUntil == nil   // no break in the open hour; the work time starts again after it
         if let end = breakEnd {
             if now >= end {
                 let real = !demo

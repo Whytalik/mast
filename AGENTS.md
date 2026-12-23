@@ -8,7 +8,7 @@ Mast — a macOS self-control tool: 50/10 work/break timer, site blocking via `/
 
 ```
 ./scripts/build.sh       # swift build both binaries into build/, assemble + ad-hoc sign build/Mast.app
-./scripts/test-daemon.sh   # daemon end to end on temporary files, 48 checks, ~40 s
+./scripts/test-daemon.sh   # daemon end to end on temporary files, 49 checks, ~40 s
 ./scripts/test-app.sh      # the real app driven with clicks, 42 checks, ~2 min; covers the screen at times. With names it runs only those: window apps access
 ./scripts/build.sh && build/mast --render build/screens   # every screen as a PNG
 swift test               # MastCore; needs Xcode, not only the Command Line Tools
@@ -34,7 +34,7 @@ Two programs that talk only through files, and a library both use:
 
 - **`Sources/MastCore`** — pure rules, time is passed in: `Config.swift` (the `blocks.json` model and its `sanitized()`), `Schedule.swift` (`inRange`), `NightState.swift`, `HostsFile.swift`, `Board.swift` (events on Overview), `AppSleep.swift`, `CallTracker.swift`.
 - **`Sources/MastApp`** — menu bar agent (`LSUIElement`), a LaunchAgent in every logged-in GUI session. `App/AppDelegate.swift` has the timer, menu, overlays and night handling; `App/AppModel.swift` what the window shows; `DesignSystem/`, `Features/`, `System/`. It never writes root-owned config; it asks the daemon. One instance per user (lock file): launchd starts it with `--background`, a start by hand opens the window.
-- **`Sources/MastDaemon`** — root LaunchDaemon, 1-second loop: requests, `tickNight()` and `tickApps()` every tick (`AppSleep` decides: SIGSTOP for listed apps that are open, SIGCONT later, SIGKILL only within 10 s of an app being opened; `AppGate` gives 60 s when a group closes), `slowCycle()` every 20 ticks (PIN reset expiry, `status.json`, time zone, the `/etc/hosts` section between the `# >>> mast-blocks` / `# <<< mast-blocks` markers including the Private Relay switch, DNS cache, policies for six Chromium browsers in `/Library/Managed Preferences`: `DnsOverHttpsMode=off` and `URLBlocklist` with the closed sites and `adult-popular.txt`, what Mast added is remembered in `policy-sites.json`; `WebsiteFilter` for Firefox, only adult sites, because Firefox reads it at start). `--remove` undoes the hosts section and the policies.
+- **`Sources/MastDaemon`** — root LaunchDaemon, 1-second loop that a request cuts short: requests, `tickNight()` and `tickApps()` every tick (`AppSleep` decides: SIGSTOP for listed apps that are open, SIGCONT later, SIGKILL only within 10 s of an app being opened; `AppGate` gives 60 s when a group closes), `slowCycle()` every 20 ticks (PIN reset expiry, `status.json`, time zone, the `/etc/hosts` section between the `# >>> mast-blocks` / `# <<< mast-blocks` markers including the Private Relay switch, DNS cache, policies for six Chromium browsers in `/Library/Managed Preferences`: `DnsOverHttpsMode=off` and `URLBlocklist` with the closed sites and `adult-popular.txt`, what Mast added is remembered in `policy-sites.json`; `WebsiteFilter` for Firefox, only adult sites, because Firefox reads it at start). `--remove` undoes the hosts section and the policies.
 
 ### File-based IPC and state
 
@@ -46,7 +46,7 @@ Two programs that talk only through files, and a library both use:
 | `/Users/Shared/mast-request.json` → `mast-result.json` | app → daemon | request `{id, op, pin, …}`; reply `{id, ok, error}`. Ops: `check`, `apply`, `setPin`, `removePin`, `forgot`, `cancelReset`, `guardPin`, `nightExtend`, `disable`, `leaving` |
 | `/Users/Shared/mast-state.json` | 0666 | timer/break state and break history shared by all users' app instances (`Shared` class, dates stored as epoch doubles). `seen` = last tick of any active session; on `reload()` the countdown is shifted by the gap, or restarted if the gap ≥ one break (nobody at the Mac = break taken) |
 
-`DaemonClient.send()` in the app writes the request and polls for a result with a matching `id` (20 s timeout). The daemon validates everything it accepts through `MastConfig.sanitized()` (`validHost`, `validRange`, `protectedApps` it must never touch). A new config field goes into `MastConfig` with a default for older files.
+`DaemonClient.send()` in the app writes the request and polls for a result with a matching `id` (20 s timeout). The daemon publishes the state before the slow work (`slowCycle()` can take seconds: DNS cache, preferences service). The daemon validates everything it accepts through `MastConfig.sanitized()` (`validHost`, `validRange`, `protectedApps` it must never touch). A new config field goes into `MastConfig` with a default for older files.
 
 `setupDone` is false only in the default file: nothing is limited until the first launch is finished. A file without the field counts as set up.
 
