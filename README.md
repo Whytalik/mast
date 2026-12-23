@@ -6,11 +6,18 @@
 
 <p align="center">
   <strong>Decide once, in a calm moment. Mast holds you to it.</strong><br>
-  Work breaks, blocked sites and apps, and a quiet night, in one free Mac app.
+  Work breaks, blocked sites and apps, and a quiet night, in one free app for the Mac.<br>
+  A first test version for Windows is out.
+</p>
+
+<p align="center">
+  <a href="#install"><img src="https://img.shields.io/badge/macOS-Install_with_Homebrew-F0C850?style=for-the-badge&labelColor=11161D" height="34" alt="Install on macOS with Homebrew"></a>
+  <a href="https://github.com/Whytalik/mast/releases/download/windows-v0.1.0/Mast-Setup-0.1.0.exe"><img src="https://img.shields.io/badge/Windows-Download_test_version-8FAEF5?style=for-the-badge&labelColor=11161D" height="34" alt="Download the test version for Windows"></a>
 </p>
 
 <p align="center">
   <a href="#install">Install</a> ·
+  <a href="#windows-test-version">Windows</a> ·
   <a href="#what-it-does">Features</a> ·
   <a href="#private-by-default">Privacy</a> ·
   <a href="#limits">Limits</a> ·
@@ -21,6 +28,7 @@
 <p align="center">
   <a href="https://github.com/Whytalik/mast/actions/workflows/build.yml"><img src="https://github.com/Whytalik/mast/actions/workflows/build.yml/badge.svg?branch=main" alt="Build status"></a>
   <a href="#what-you-need"><img src="https://img.shields.io/badge/macOS-14.2%2B-black" alt="macOS 14.2 or later"></a>
+  <a href="#windows-test-version"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20test-8FAEF5" alt="Windows 10 and 11, test version"></a>
   <a href="Package.swift"><img src="https://img.shields.io/badge/Swift-no%20dependencies-F0C850" alt="Swift, no dependencies"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
@@ -89,6 +97,8 @@ Odysseus had himself tied to the mast before the sirens began to sing. Mast work
 
 ## Install
 
+### macOS
+
 ```
 brew install whytalik/tap/mast
 mast-setup install
@@ -101,6 +111,16 @@ Then open Mast. **Nothing is limited until you finish a short setup:** who the M
 <p align="center">
   <img src="docs/assets/readme/setup.png" width="760" alt="Second step of the setup: which sites should close, next to a preview of the next 24 hours">
 </p>
+
+### Windows (test version)
+
+1. Download **[Mast-Setup-0.1.0.exe](https://github.com/Whytalik/mast/releases/download/windows-v0.1.0/Mast-Setup-0.1.0.exe)** and open it. It needs Windows 10 (2004 or later) or 11, 64-bit, and an administrator password.
+2. The file is not signed yet, so Windows says "Windows protected your PC". Choose **More info**, then **Run anyway**.
+3. Finish the short setup.
+
+It has the breaks, the blocked sites and the PIN. **Apps and night time are not in it yet,** and it has not been tried on many computers: please [report what does not work](https://github.com/Whytalik/mast/issues/new/choose). To remove it, use **Settings → Apps**. [What it changes on your computer](https://github.com/Whytalik/mast/blob/windows-v0.1.0/windows/README.md)
+
+The rest of this page is about the Mac version.
 
 ### Update
 
@@ -146,7 +166,7 @@ To notice a call, it looks at which app uses the microphone and whether a camera
 
 ## What you need
 
-- macOS 14.2 or later. There is a first [test version for Windows](windows/README.md), without apps and night time
+- macOS 14.2 or later, or Windows for the [test version](#windows-test-version)
 - An administrator password for the installation
 - Xcode Command Line Tools, which Homebrew needs anyway
 
