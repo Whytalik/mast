@@ -15,6 +15,7 @@
     "19:00-21:00"
   ],
   "adult": false,
+  "adultSites": [],
   "groups": [
     {
       "name": "YouTube",

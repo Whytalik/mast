@@ -8,7 +8,8 @@ The log is in `~/Library/Logs/Mast.log`. Its last lines help in an issue. Look t
 2. Look at the group under **Blocks**: is it closed right now, or is it free time?
 3. Is the address you see on the list? Mast adds the usual subdomains (`www`, `m`, `mobile`, `old`, `new`, `web`, `app`). In Chrome, Edge, Brave, Vivaldi, Chromium and Arc a policy covers all of them for groups without open hours; quit and reopen the browser after a change, because one that is already running may not notice it. Elsewhere add the others by hand.
 4. Turn off your VPN or proxy and try again. Many bring their own DNS and never look at `/etc/hosts`.
-5. Restart the browser. Firefox reads its policies only when it starts.
+5. An adult site? Only the 540 most visited are on the list. Add it under **Blocks**, below the switch.
+6. Restart the browser. Firefox reads its policies only when it starts.
 
 To see what the Mac itself thinks, run this in the terminal. A blocked site shows `0.0.0.0` or `::`:
 

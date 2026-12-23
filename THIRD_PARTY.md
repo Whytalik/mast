@@ -1,7 +1,8 @@
 # Third-party data
 
 `Resources/adult.txt` is the domain list of the `porn` extension of
-[StevenBlack/hosts](https://github.com/StevenBlack/hosts), reduced to bare domain names, plus the language and mobile subdomains of the sites in `Resources/adult-popular.txt`.
+[StevenBlack/hosts](https://github.com/StevenBlack/hosts), reduced to the most visited sites, plus the language and mobile subdomains of the sites in `Resources/adult-popular.txt`.
+Which sites are the most visited comes from the [Tranco](https://tranco-list.eu) ranking; the ranking itself is not part of Mast.
 Refresh it with `./scripts/update-adult-list.sh`.
 
 That project merges several upstream lists, credited in its

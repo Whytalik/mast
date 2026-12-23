@@ -68,7 +68,7 @@ struct OnboardingView: View {
                 }
             }
             .toggleStyle(InkToggle())
-            Panel { Toggle("Adult sites, about 80,000", isOn: $model.draft.adult).toggleStyle(InkToggle()) }
+            Panel { Toggle("Adult sites, the 540 most visited", isOn: $model.draft.adult).toggleStyle(InkToggle()) }
             Text("Your own sites, apps and hours: later, under Blocks.").font(Face.text()).foregroundStyle(Ink.soft)
         default:
             RhythmControls(config: $model.draft)
