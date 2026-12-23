@@ -62,7 +62,7 @@ Odysseus had himself tied to the mast before the sirens began to sing. Mast work
 - **One group, one rule.** Put YouTube and the TV app into one group, and they close and open together: during your free time, at hours of their own, or only on some days.
 - **The whole Mac at once.** Sites are blocked through `/etc/hosts`, not by a browser extension. For groups that are closed at all hours, a policy in Chrome, Edge, Brave, Vivaldi, Chromium and Arc also covers every subdomain.
 - **Apps sleep, they are not closed.** An open app is hidden and stopped with everything in it, unsaved text included, and wakes when its group opens.
-- **Adult sites** have one switch and a list of the 540 most visited. You can add any that are missing. The best known ones are also covered with all their subdomains by the browser policy; Firefox needs a restart for that.
+- **Adult sites** have one switch, which closes the 540 most popular ones at all hours. Add any that are missing yourself. The best known ones and those you add are also covered with all their subdomains by the browser policy; Firefox needs a restart for that and covers only the best known.
 
 ### A quiet night
 
@@ -183,6 +183,7 @@ What Mast cannot do:
 - **An administrator can undo everything.** For real protection, use a standard account every day and leave the administrator password with the person who holds the PIN.
 - **A VPN, a proxy or an unlisted browser** may resolve names on its own and get around the blocks.
 - **Safari and Firefox, and groups with open hours in any browser,** close your sites with the usual subdomains only (`www`, `m`, `mobile`, `old` and a few more). Add others by hand.
+- **Rarely visited adult sites** are not on the list. Add them by hand, under Blocks.
 - **The same content at another address** is not blocked until you add that address.
 - **All users of the Mac share the limits.**
 - **A user can stop their own menu bar app** from the terminal. Breaks end then; closed sites and sleeping apps do not depend on it.
@@ -232,7 +233,7 @@ After a few weeks of use Mast may ask for a star or a donation in a small ticket
 
 ## Acknowledgements
 
-The list of adult sites comes from [StevenBlack/hosts](https://github.com/StevenBlack/hosts) and the lists it merges, see [THIRD_PARTY.md](THIRD_PARTY.md).
+The list of adult sites comes from [StevenBlack/hosts](https://github.com/StevenBlack/hosts) and the lists it merges, the choice of the most visited ones from the [Tranco](https://tranco-list.eu) ranking, see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
 
