@@ -70,6 +70,15 @@ Identifiers: bundle id `app.mast.Mast`, launchd labels `app.mast.agent` / `app.m
 
 Homebrew: `packaging/mast.rb` builds from source and relies on the `build/ Resources/ scripts/` layout, because `install.sh` resolves paths relative to itself.
 
+## Windows
+
+`windows/` is a program of its own in C# with Avalonia, with the same rules and look: `Core` (the rules of MastCore), `Service` (settings, PIN, hosts, browser rules; the only part with administrator rights), `App` (window, timer, breaks), `Render` (pictures and clicks), `Tests`, `Installer`. It shares `Resources/` with the Mac version. No apps and no night time yet. A rule changed in `MastCore` changes in `Core` too, with the same example in both tests.
+
+- App and service talk over the named pipe `mast`, one line of JSON each way; the app checks that the other end runs in session 0. The service alone reads `C:\ProgramData\Mast`.
+- The DNS service of Windows gets slow with 10,000 names in hosts and stops with 80,000. Keep the list near 5,000.
+- `Mast.Service --dir … --hosts … --registry … --pipe …` runs it on files and a registry key of its own.
+- Most of it builds on a Mac (`dotnet build windows/Render`), but only runs on Windows. `.github/workflows/windows.yml` tests the service, draws every screen (artifact `screens`) and installs, uses and removes the real thing (artifact `installer`).
+
 ## Constraints from the README
 
 - Protection is only real if the main account is a standard user; an admin can undo everything with `sudo`.

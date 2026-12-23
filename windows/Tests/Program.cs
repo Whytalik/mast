@@ -1,0 +1,86 @@
+// The rules, with the same examples as Tests/MastCoreTests. No test package: a list of checks and an exit code.
+// With "service <path of Mast.Service.exe>" it tries the real service instead.
+using Mast.Core;
+using Mast.Tests;
+
+var failed = 0;
+void Check(string what, bool ok) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}"); if (!ok) failed++; }
+void Same<T>(string what, IEnumerable<T> got, params T[] want) => Check(got.SequenceEqual(want) ? what : $"{what}: got {string.Join(" ", got)}", got.SequenceEqual(want));
+if (args is ["service", var exe] && OperatingSystem.IsWindows())
+{
+    await ServiceTest.Run(exe, Check);
+    Console.WriteLine(failed == 0 ? "all passed" : $"{failed} failed");
+    return failed;
+}
+DateTimeOffset At(int day, int h, int m = 0) => new(2026, 3, day, h, m, 0, TimeSpan.Zero);   // 2 March 2026 is a Monday
+SiteGroup Group(string name, string[] domains, params string[] allow) => new() { Name = name, Domains = [.. domains], Allow = [.. allow] };
+
+Same("weekdays", [Schedule.Weekday(At(2, 12)), Schedule.Weekday(At(8, 12))], 1, 7);
+Same("daytime range", [Schedule.InRange("19:00-21:00", At(2, 18, 59)), Schedule.InRange("19:00-21:00", At(2, 19)), Schedule.InRange("19:00-21:00", At(2, 21))], false, true, false);
+Same("range across midnight", [Schedule.InRange("21:00-06:00", At(2, 23)), Schedule.InRange("21:00-06:00", At(2, 5, 59)), Schedule.InRange("21:00-06:00", At(2, 6))], true, true, false);
+Check("a broken range is never active", new[] { "", "19:00", "a-b", "19-21", "19:00-99:00" }.All(r => !Schedule.InRange(r, At(2, 20))));
+
+var old = MastConfig.Read("""{"free":["19:00-21:00"],"groups":[{"name":"Y","domains":["y.com"],"allow":["free"]}],"work":"x"}""")!;
+Check("an older file gets defaults", old is { SetupDone: true, Adult: true, Work: 50, Rest: 10 });
+Same("usual subdomains close", old.BlockedDomains(At(2, 12)), "app.y.com", "m.y.com", "mobile.y.com", "new.y.com", "old.y.com", "web.y.com", "www.y.com", "y.com");
+Same("open in free time", old.BlockedDomains(At(2, 20)));
+Check("a broken file is refused", MastConfig.Read("{") == null && MastConfig.Read("[]") == null && MastConfig.Read(null) == null);
+Check("settings survive writing and reading", MastConfig.Read(old.Encoded())!.Same(old));
+
+var before = new MastConfig { SetupDone = false, Groups = [Group("Y", ["y.com"])] };
+Check("nothing before the setup", before.BlockedDomains(At(2, 12)).Count == 0 && !before.BreaksRun(At(2, 12)));
+
+var adult = new MastConfig { Adult = true, AdultSites = [" Bad.Example ", "no/host"] }.Sanitized();
+Same("own adult sites are cleaned", adult.AdultSites, "bad.example");
+Check("own adult sites close in free time too", adult.BlockedDomains(At(2, 20)).Contains("www.bad.example"));
+Same("own adult sites go into the policy", adult.AlwaysBlockedSites(), "bad.example");
+adult.Adult = false;
+Check("own adult sites follow the switch", adult.BlockedDomains(At(2, 20)).Count + adult.AlwaysBlockedSites().Count == 0);
+
+var week = Group("Y", ["y.com"]); week.Days = [1, 2, 3, 4, 5];
+Same("days of a group", [week.Blocked(At(6, 12), []), week.Blocked(At(7, 12), [])], true, false);
+
+var s = new MastConfig { Work = 0, Rest = 999, BreakDays = [0, 3, 3, 9], Free = ["19:00-21:00", "x", "19:00-99:00"], Groups = [Group("A", ["OK.com", "bad host\n0.0.0.0 x"], "free", "junk")] };
+s.Groups[0].Icon = "../x";
+s = s.Sanitized();
+Same("numbers are kept in range", [s.Work, s.Rest], 10, 60);
+Same("days are cleaned", s.BreakDays, 3);
+Same("ranges are cleaned", s.Free, "19:00-21:00");
+Same("sites are cleaned", s.Groups[0].Domains, "ok.com");
+Check("allow and icon are cleaned", s.Groups[0].Allow.SequenceEqual(["free"]) && s.Groups[0].Icon == null);
+
+var part = Group("c", ["c.com"]); part.Days = [1, 2];
+var off = Group("d", ["d.com"]); off.Enabled = false;
+Same("policies hold only what never opens", new MastConfig { Groups = [Group("a", ["www.a.com"]), Group("b", ["b.com"], "free"), part, off] }.AlwaysBlockedSites(), "a.com");
+
+var c = new MastConfig { Groups = [Group("YouTube", ["youtube.com"], "free")] };
+var day = Board.Events(c, At(2, 17, 30), At(2, 18), zone: TimeZoneInfo.Utc);
+Same("the day in order", day.Select(e => e.Kind), EventKind.Rest, EventKind.Free, EventKind.Open, EventKind.Close);
+Check("free time says until when", day[1].Until == At(2, 21));
+var open = Board.Events(c, At(2, 20, 40), null, At(2, 21, 40), TimeZoneInfo.Utc);
+Check("blocking off hides what will not happen", open[0].Title == "Blocks and breaks" && open[0].Date == At(2, 21, 40));
+
+Same("sites from pasted text", MastConfig.HostsFrom("https://www.YouTube.com/watch?v=1, x.com;x.com\nlocalhost bad_host.com"), "youtube.com", "x.com");
+Same("a site in another alphabet", MastConfig.HostsFrom("приклад.укр"), "xn--80aikifvh.xn--j1amh");
+
+foreach (var text in new[] { "127.0.0.1 localhost\r\n", "127.0.0.1 localhost", "", "# a\n\n10.0.0.5 printer\n\n" })
+{
+    var blocked = HostsText.Render(text, ["youtube.com"], ["a.example", "youtube.com"]);
+    Check("hosts section comes, stays and goes", blocked.Contains("0.0.0.0 youtube.com\r\n:: youtube.com\r\n0.0.0.0 a.example\r\n" + HostsText.End)
+        && HostsText.Render(blocked, ["youtube.com"], ["a.example"]) == blocked && HostsText.Render(blocked, [], []) == text);
+}
+Check("a lost end marker costs no other line", HostsText.Without("127.0.0.1 localhost\r\n" + HostsText.Begin + "\r\n0.0.0.0 a.example\r\n:: a.example\r\n10.0.0.5 printer\r\n") == "127.0.0.1 localhost\r\n10.0.0.5 printer\r\n");
+
+var pin = Pin.Create("1234", false);
+Check("the right PIN", pin.Verify("1234", 0) == null);
+for (var i = 0; i < 4; i++) pin.Verify("0000", 0);
+Check("the fifth wrong PIN locks", pin.Verify("0000", 0)!.Contains("Locked") && pin.Verify("1234", 899) != null && pin.Verify("1234", 900) == null);
+Check("only 4 to 8 digits", Pin.Valid("1234") && !Pin.Valid("123") && !Pin.Valid("123456789") && !Pin.Valid("12a4"));
+
+HashSet<string> none = [], chrome = ["chrome.exe"], zoom = ["Zoom.exe"], recorder = ["recorder.exe"];
+var calls = new CallTracker();
+Same("calls", [calls.Update(recorder, none, false, 0), calls.Update(chrome, chrome, false, 10), calls.Update(none, chrome, false, 800), calls.Update(none, chrome, false, 1000), calls.Update(none, zoom, false, 1001), calls.Update(none, none, true, 1002)],
+    false, true, true, false, true, true);
+
+Console.WriteLine(failed == 0 ? "all passed" : $"{failed} failed");
+return failed;

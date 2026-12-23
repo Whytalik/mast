@@ -18,6 +18,8 @@ Branch from `develop` and open the pull request into `develop`, not `main`: `mai
 
 Before a pull request, read the rules and reasons in [docs/architecture.md](docs/architecture.md), and [DESIGN.md](DESIGN.md) if you change the interface. No third-party packages.
 
+The Windows version is in `windows/`, with a README of its own; GitHub builds and tests it.
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Turn on the hooks once per clone, they check the message and stop personal data:

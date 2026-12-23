@@ -1,0 +1,84 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Mast.App;
+
+namespace Mast.Render;
+
+/// Goes through the real window against the installed service: first launch, typing, a PIN. Changes its settings.
+static class Clicks
+{
+    static int failed;
+    static void Check(string what, bool ok) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {what}"); if (!ok) failed++; }
+
+    static Task Settle() => Task.Delay(60);
+    static async Task<bool> Until(Func<bool> f) { for (var i = 0; i < 100 && !f(); i++) await Settle(); return f(); }
+
+    /// The window needs somebody to deliver its events while the steps wait.
+    public static int Run()
+    {
+        var steps = Steps();
+        for (var t = System.Diagnostics.Stopwatch.StartNew(); !steps.IsCompleted; Thread.Sleep(5))
+        {
+            if (t.Elapsed.TotalSeconds > 60) { Console.WriteLine("FAIL no end after a minute"); return failed + 1; }
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+        return steps.GetAwaiter().GetResult();
+    }
+
+    static async Task<int> Steps()
+    {
+        var model = new Model();
+        await model.Refresh();
+        Check("the service answers", model.Heard);
+        model.Saved.SetupDone = false; model.Draft = model.Saved.Copy();
+        var w = new MainWindow(model, new Breaks(model));
+        w.Show();
+        await Settle();
+        Button? Find(string name) => w.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == name || AutomationProperties.GetName(b) == name);
+        async Task Click(string name)
+        {
+            if (Find(name) is { IsEffectivelyEnabled: true } b) b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); else Check("can press " + name, false);
+            await Settle();
+        }
+        async Task Type(string text) { foreach (var c in text) { w.KeyTextInput($"{c}"); await Settle(); } }
+        async Task Digits(string text) { foreach (var c in text) { await Click($"{c}"); } await Click("OK"); }
+
+        await Click("next"); await Click("next"); await Click("next");
+        Check("the first launch ends in the window", await Until(() => model.Saved.SetupDone && Find("tab Blocks") != null));
+
+        await Click("tab Blocks"); await Click("add group");
+        var id = model.Draft.Groups.Count - 1;
+        TextBox Field(string name) => w.GetVisualDescendants().OfType<TextBox>().First(t => t.Name == name);
+        Field($"name {id}").Focus(); Field($"name {id}").SelectAll(); await Settle();
+        await Type("abc");
+        Check($"a name is typed in order ({model.Draft.Groups[id].Name})", model.Draft.Groups[id].Name == "abc");
+        Field($"sites {id}").Focus(); await Settle();
+        await Type("a.example");
+        w.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null); await Settle();
+        Check("a site is added and the field is empty", model.Draft.Groups[id].Domains is ["a.example"] && Field($"sites {id}").Text is null or "");
+        await Click("save");
+        Check("the settings are saved", await Until(() => !model.Edited && model.Saved.Groups.Count == id + 1));
+
+        await Click("tab Settings"); await Click("pin");
+        await Digits("1234"); await Digits("1235");
+        Check("a PIN repeated wrongly is not set", !model.PinSet);
+        await Digits("1234"); await Digits("1234");
+        Check("a PIN is set and locks the settings", await Until(() => model.PinSet && model.Locked && model.Sheet == Sheet.None));
+        await Click("tab Blocks");
+        Check("locked blocks cannot be changed", Find("add group") is { IsEffectivelyEnabled: false });
+        await Click("enter pin"); await Digits("0000");
+        Check("a wrong PIN says so", await Until(() => w.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.StartsWith("Wrong PIN") == true)) && model.Locked);
+        await Digits("1234");
+        Check("the right PIN opens them", await Until(() => !model.Locked && model.Sheet == Sheet.None && Find("add group") is { IsEffectivelyEnabled: true }));
+        await Click("disable");
+        Check("blocking is off for an hour", await Until(() => model.OffUntil != null && Find("disable") is { IsEffectivelyEnabled: false }));
+        Console.WriteLine($"{failed} failed");
+        return failed;
+    }
+}
