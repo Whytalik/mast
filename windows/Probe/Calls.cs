@@ -8,7 +8,6 @@ static class Calls
 {
     const string Store = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\";
 
-    /// Programs that Windows itself lists as using a device now.
     public static HashSet<string> InUse(string device)
     {
         var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -19,7 +18,6 @@ static class Calls
                 foreach (var name in k?.GetSubKeyNames() ?? [])
                 {
                     using var a = k!.OpenSubKey(name);
-                    // started, not stopped yet. A path is written with # for every \; only the file name is kept
                     if (a?.GetValue("LastUsedTimeStart") is long s && s != 0 && a.GetValue("LastUsedTimeStop") is long e && e == 0) found.Add(name.Split('#')[^1]);
                 }
             }
@@ -48,7 +46,6 @@ static class Calls
     [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IAudioMeterInformation { [PreserveSig] int GetPeakValue(out float peak); }
 
-    /// Programs with an open stream to a speaker (`input` false) or from a microphone, and whether anything is heard on it.
     public static Dictionary<string, bool> Streams(bool input)
     {
         var found = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);

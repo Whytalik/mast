@@ -7,12 +7,10 @@ static class Watchdog
 {
     public const int Limit = 60;
 
-    /// Returns once the watchdog is on guard. Nothing may be changed before that.
     public static void Start(int deadline = 0)
     {
         var id = "Local\\MastProbe-" + Guid.NewGuid().ToString("N");
         using var ready = new EventWaitHandle(false, EventResetMode.ManualReset, id);
-        // its own hidden console: closing our window must not close it too
         var i = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "watchdog", Environment.ProcessId.ToString(), id, deadline.ToString() }) i.ArgumentList.Add(a);
         using var p = Process.Start(i)!;
@@ -33,7 +31,6 @@ static class Watchdog
 
 static class Undo
 {
-    /// True when nothing is left to undo.
     public static bool All()
     {
         Try("sleep", () => Sleeper.WakePending());

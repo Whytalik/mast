@@ -7,7 +7,6 @@ record App(string Name, string Path, int Session);
 /// Hides an app, stops all its processes, wakes them and shows the same windows again.
 static class Sleeper
 {
-    /// Never touched: Windows itself, and the terminals the probe may run in.
     static readonly HashSet<string> Protected = new(StringComparer.OrdinalIgnoreCase)
     {
         "system", "registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe", "services.exe", "lsass.exe", "svchost.exe", "dwm.exe",
@@ -22,7 +21,6 @@ static class Sleeper
         pid > 4 && pid != Environment.ProcessId && !Protected.Contains(Path.GetFileName(path)) && !Same(path, Environment.ProcessPath);
     static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    /// The process a window belongs to, looking inside the frame of a Store app.
     static int AppOf(IntPtr w)
     {
         var pid = Native.Owner(w);
@@ -72,7 +70,7 @@ static class Sleeper
         var members = Members(app);
         try
         {
-            foreach (var p in members) handles[p] = Grab(p);   // refused rights show here, before anything has changed
+            foreach (var p in members) handles[p] = Grab(p);
             Watchdog.Start(deadline);
             var pids = members.Select(p => p.Pid).ToHashSet();
             var windows = Native.VisibleWindows().Where(w => pids.Contains(AppOf(w))).Select(w => new Win(w, Native.Owner(w))).ToList();
@@ -81,7 +79,6 @@ static class Sleeper
             foreach (var w in windows) Native.ShowWindowAsync((IntPtr)w.Handle, 0);
             Ui.Wait(hide);
 
-            // an app may start a helper while it is being stopped, so look again until there is nothing new
             for (var pass = 0; pass < 3; pass++)
             {
                 var fresh = Members(app).Where(p => !entry.Procs.Contains(p)).ToList();
@@ -116,7 +113,6 @@ static class Sleeper
         }
     }
 
-    /// The open handle also keeps Windows from giving the number to another process.
     static IntPtr Grab(Proc p)
     {
         var h = Native.OpenProcess(Native.SuspendResume | Native.QueryLimited | Native.Synchronize, false, p.Pid);
@@ -137,7 +133,7 @@ static class Sleeper
             Native.CloseHandle(h);
         }
         foreach (var w in e.Windows)
-            if (Native.IsWindow((IntPtr)w.Handle) && Native.Owner((IntPtr)w.Handle) == w.Pid) Native.ShowWindowAsync((IntPtr)w.Handle, 8);   // shown, but not brought to the front
+            if (Native.IsWindow((IntPtr)w.Handle) && Native.Owner((IntPtr)w.Handle) == w.Pid) Native.ShowWindowAsync((IntPtr)w.Handle, 8);
     }
 
     public static void Check()

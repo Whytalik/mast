@@ -2,7 +2,6 @@ using Microsoft.Win32;
 
 namespace MastProbe;
 
-/// A blocked site and "Secure DNS" off, as rules for Chrome and Edge. Rules that are already there are left alone.
 static class Policies
 {
     const string Site = "example.org";
@@ -29,7 +28,6 @@ static class Policies
     static IEnumerable<string> Chain(string key) => [key + @"\URLBlocklist", key, key[..key.LastIndexOf('\\')]];
     static bool Exists(string key) { using var k = Registry.LocalMachine.OpenSubKey(key); return k != null; }
 
-    /// The browsers that got the rules.
     public static List<string> Add(bool installedOnly)
     {
         var use = new List<string>();

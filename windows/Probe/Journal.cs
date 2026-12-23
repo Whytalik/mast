@@ -2,7 +2,6 @@ using System.Text.Json;
 
 namespace MastProbe;
 
-/// The start time tells a process from a later one with the same number.
 record Proc(int Pid, long Start);
 record Win(long Handle, int Pid);
 record SleepEntry(string Id, List<Proc> Procs, List<Win> Windows);

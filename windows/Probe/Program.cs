@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using MastProbe;
 
-// The commands after "undo" are for the probe itself and for the self-test.
 switch (args)
 {
     case []: return Menu();
@@ -66,6 +65,6 @@ static int Menu()
         if (Journal.Pending) Undo.All();
     }
     Ui.Say($"\nDone. The report: {Ui.ReportPath}\nPress Enter to close.");
-    Console.ReadLine();   // a window opened by a double click would vanish with the path
+    Console.ReadLine();
     return Journal.Pending ? 1 : 0;
 }

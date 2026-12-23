@@ -2,7 +2,6 @@ using System.Diagnostics;
 
 namespace MastProbe;
 
-/// Talks to the person, and writes the report they send back.
 static class Ui
 {
     static CancellationTokenSource stop = new();
@@ -28,7 +27,6 @@ static class Ui
         }
     }
 
-    /// Ctrl+C ends the wait, and with it the check; the check then cleans up.
     public static void Wait(double seconds)
     {
         if (stop.Token.WaitHandle.WaitOne(TimeSpan.FromSeconds(seconds))) throw new OperationCanceledException();
@@ -55,7 +53,6 @@ static class Ui
         }
     }
 
-    /// Kind of error without its text, which may hold a path.
     public static string Short(Exception e) => $"{e.GetType().Name} 0x{e.HResult:X8}";
 
     public static string PowerShell(string script)

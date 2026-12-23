@@ -3,7 +3,6 @@ using System.Text;
 
 namespace MastProbe;
 
-/// The Windows functions the probe needs, and nothing else.
 static class Native
 {
     public const uint SuspendResume = 0x0800, QueryLimited = 0x1000, Synchronize = 0x100000;
@@ -41,7 +40,6 @@ static class Native
 
     public static int Session(int pid) => ProcessIdToSessionId(pid, out var s) ? s : -1;
 
-    /// Start time and path of a process; null if it is gone or may not be looked at.
     public static (long Start, string Path)? Look(int pid)
     {
         var h = OpenProcess(QueryLimited, false, pid);
@@ -90,7 +88,6 @@ static class Native
         return found;
     }
 
-    // A window for the stand-in app of the self-test.
     [StructLayout(LayoutKind.Sequential)] public struct Msg { public IntPtr W; public uint M; public IntPtr A, B; public uint T; public int X, Y; public uint P; }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern IntPtr CreateWindowExW(uint ex, string cls, string title, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr inst, IntPtr p);

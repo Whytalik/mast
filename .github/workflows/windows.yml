@@ -20,7 +20,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet publish windows/Probe -c Release -r win-x64 -o out
-      # The parts touch different things, so they run side by side, each with a journal of its own.
       - name: Self-test
         shell: pwsh
         run: |

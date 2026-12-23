@@ -19,7 +19,6 @@ static class HostsText
         return b.Append(End).Append(NL).ToString();
     }
 
-    /// Where the section starts and ends, with the line break put before it; null if there is none.
     public static (int From, int To)? Find(string text)
     {
         var at = text.StartsWith(Begin, StringComparison.Ordinal) ? 0 : text.IndexOf("\n" + Begin, StringComparison.Ordinal) + 1;
@@ -32,7 +31,7 @@ static class HostsText
         {
             bool Is(string s) => string.CompareOrdinal(text, to, s, 0, s.Length) == 0;
             if (Is(End)) { to = Next(text, to); break; }
-            if (!Is("0.0.0.0 ") && !Is(":: ")) break;   // the end marker is gone: whatever follows is not ours
+            if (!Is("0.0.0.0 ") && !Is(":: ")) break;
             to = Next(text, to);
         }
         return (from, to);
@@ -45,7 +44,7 @@ static class HostsText
 static class HostsCheck
 {
     static readonly string path = Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts");
-    static string Load() => Encoding.Latin1.GetString(File.ReadAllBytes(path));   // any byte survives Latin-1
+    static string Load() => Encoding.Latin1.GetString(File.ReadAllBytes(path));
 
     public static void Add(IEnumerable<string> names)
     {
@@ -75,7 +74,7 @@ static class HostsCheck
                 }
                 break;
             }
-            catch (IOException) when (attempt < 10) { Thread.Sleep(300); }   // an antivirus may be reading it
+            catch (IOException) when (attempt < 10) { Thread.Sleep(300); }
         Native.DnsFlushResolverCache();
         Journal.Remove("hosts");
     }
@@ -91,7 +90,6 @@ static class HostsCheck
         catch (SocketException) { return (false, t.Elapsed.TotalMilliseconds); }
     }
 
-    /// Seconds until Windows follows the hosts file; null if it does not.
     static double? Until(string name, bool closed, double limit)
     {
         Native.DnsFlushResolverCache();
@@ -118,7 +116,6 @@ static class HostsCheck
         $"Get-MpThreatDetection | ? {{ $_.InitialDetectionTime.ToUniversalTime() -gt [datetime]::new({since.Ticks}) }} | % {{ (Get-MpThreat -ThreatID $_.ThreatID).ThreatName }}")
         is { Length: > 0 } s ? s : "none"));
 
-    /// True when names in the section are closed and open again afterwards.
     public static bool Small(double watch)
     {
         var since = DateTime.UtcNow;

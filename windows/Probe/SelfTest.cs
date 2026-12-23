@@ -28,7 +28,6 @@ static class SelfTest
         return failed == 0 ? 0 : 1;
     }
 
-    // Needs no Windows.
     static void Text()
     {
         var section = HostsText.Section(["example.com", "example.net"]);
@@ -46,7 +45,6 @@ static class SelfTest
 
     // MARK: sleep
 
-    /// An app with a window that counts. Memory is shared, so that reading it never waits for the sleeping app.
     public static int StandIn(string map)
     {
         using var m = MemoryMappedFile.OpenExisting(map);
@@ -72,7 +70,6 @@ static class SelfTest
 
     static void SleepAll()
     {
-        // a copy under another name, because the probe never touches its own program file
         var dir = Directory.CreateTempSubdirectory("mast-stand-in");
         var exe = Path.Combine(dir.FullName, "mast-stand-in.exe");
         File.Copy(Environment.ProcessPath!, exe);
