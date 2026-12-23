@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.2.0 (2026-12-23)
 
 - Add your own adult sites to the list, under Blocks. They close with the same switch, with their usual subdomains.
 - The list of adult sites is shorter: the 540 most visited instead of about 80,000 names. Rarely visited ones are no longer on it. Some ordinary sites that were on it by mistake, such as kinopoisk.ru, open again.
