@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Add your own adult sites to the list, under Blocks. They close with the same switch, with their usual subdomains.
+- The list of adult sites is shorter: the 540 most visited instead of about 80,000 names. Rarely visited ones are no longer on it. Some ordinary sites that were on it by mistake, such as kinopoisk.ru, open again.
+
 ## 1.1.0 (2026-12-23)
 
 - **Disable blocking** opens every site and app for an hour, also at night, and no breaks come in that time. It needs the PIN if there is one, and can be used again once the hour is over.
