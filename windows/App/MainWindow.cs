@@ -21,7 +21,7 @@ sealed class MainWindow : Window
     readonly Border progress = new() { Height = 3, CornerRadius = new(1.5), Background = Ink.Signal, HorizontalAlignment = HorizontalAlignment.Left };
     readonly StackPanel callRow;
     string shownTab = "";
-    bool closeAsked, someoneElse;
+    bool closeAsked, someoneElse, keepText = true;
     int Step;
     public void Go(int step) { Step = step; Draw(); }
     public void Expand(int group) { open.Add(model.Draft.Groups[group]); Draw(); }
@@ -57,10 +57,13 @@ sealed class MainWindow : Window
 
     // MARK: drawing
 
-    /// Draws everything again and puts the focus and the scroll position back where they were.
+    /// Draws everything again and puts back the focus, the scroll position and what is being typed.
     void Draw()
     {
-        var focus = (FocusManager?.GetFocusedElement() as Control)?.Name;
+        var held = FocusManager?.GetFocusedElement() as Control;
+        var focus = held?.Name;
+        var keep = keepText; keepText = true;
+        var (typed, caret) = held is TextBox t ? (t.Text, t.CaretIndex) : (null, 0);
         var scroll = shownTab == model.Tab ? page.Offset : default;
         shownTab = model.Tab;
         foreach (var c in new Control[] { time, caption, progress, callRow, page }) (c.Parent as Panel)?.Children.Remove(c);
@@ -71,7 +74,13 @@ sealed class MainWindow : Window
         root.Children.Add(main);
         if (model.Sheet != Sheet.None) root.Children.Add(new PinSheet(model));
         else if (focus != null || scroll != default)
-            Dispatcher.UIThread.Post(() => { page.Offset = scroll; if (focus != null) Find(root, focus)?.Focus(NavigationMethod.Tab); }, DispatcherPriority.Loaded);
+            Dispatcher.UIThread.Post(() =>
+            {
+                page.Offset = scroll;
+                if (focus == null || Find(root, focus) is not { } c) return;
+                c.Focus(held is TextBox ? NavigationMethod.Unspecified : NavigationMethod.Tab);
+                if (c is TextBox box) { if (keep) box.Text = typed; box.CaretIndex = caret; }
+            }, DispatcherPriority.Loaded);
         Tick();
     }
 
@@ -228,11 +237,11 @@ sealed class MainWindow : Window
             name.Name = $"name {id}"; name.Width = 170; name.MaxLength = 60;
             name.TextChanged += (_, _) => { if (g.Name != name.Text) { g.Name = name.Text ?? ""; Draw(); } };
             var hours = g.Allow.FirstOrDefault(a => a != "free");
-            all.Children.Add(Block("Name", Ui.Row(22, name, Controls.Switch("Close this group", g.Enabled, v => { g.Enabled = v; Draw(); }))));
-            all.Children.Add(Block("Sites", Sites("Add sites, for example youtube.com", g.Domains)));
-            all.Children.Add(Block("Hours", Ui.Soft("Closed on these days"), Controls.Days(g.Days, Draw),
-                Controls.Switch("Open during free time", g.Allow.Contains("free"), v => { if (v) g.Allow.Insert(0, "free"); else g.Allow.Remove("free"); Draw(); }),
-                Controls.Switch("Also open at its own hours", hours != null, v => { g.Allow.RemoveAll(a => a != "free"); if (v) g.Allow.Add("12:00-13:00"); Draw(); }),
+            all.Children.Add(Block("Name", Ui.Row(22, name, Controls.Switch("Close this group", g.Enabled, v => { g.Enabled = v; Draw(); }, id))));
+            all.Children.Add(Block("Sites", Sites("Add sites, for example youtube.com", g.Domains, id)));
+            all.Children.Add(Block("Hours", Ui.Soft("Closed on these days"), Controls.Days(g.Days, Draw, $"group {id}"),
+                Controls.Switch("Open during free time", g.Allow.Contains("free"), v => { if (v) g.Allow.Insert(0, "free"); else g.Allow.Remove("free"); Draw(); }, id),
+                Controls.Switch("Also open at its own hours", hours != null, v => { g.Allow.RemoveAll(a => a != "free"); if (v) g.Allow.Add("12:00-13:00"); Draw(); }, id),
                 hours == null ? null : Strip($"Open hours of {g.Name}", hours, r => { g.Allow.RemoveAll(a => a != "free"); g.Allow.Add(r); })));
             all.Children.Add(Ui.Hairline());
             all.Children.Add(new InkButton("Remove group", () => { model.Draft.Groups.Remove(g); open.Remove(g); Draw(); }, Role.Remove) { HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 8) });
@@ -251,13 +260,13 @@ sealed class MainWindow : Window
     }
     bool shownBar;
 
-    Control Sites(string prompt, List<string> sites)
+    Control Sites(string prompt, List<string> sites, int id = -1)
     {
         var typed = Controls.Field(prompt);
-        typed.Name = prompt;
-        void Add() { var n = MastConfig.HostsFrom(typed.Text ?? "").Except(sites).ToList(); if (n.Count == 0) return; sites.AddRange(n); Draw(); }
+        typed.Name = $"sites {id}";
+        void Add() { var n = MastConfig.HostsFrom(typed.Text ?? "").Except(sites).ToList(); if (n.Count == 0) return; sites.AddRange(n); keepText = false; Draw(); }
         typed.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Add(); e.Handled = true; } };
-        var add = new InkButton("Add", Add) { IsEnabled = false };
+        var add = new InkButton("Add", Add) { Name = $"add {id}", IsEnabled = false };
         typed.TextChanged += (_, _) => add.IsEnabled = MastConfig.HostsFrom(typed.Text ?? "").Count > 0;
         var chips = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
         foreach (var d in sites)
@@ -271,7 +280,7 @@ sealed class MainWindow : Window
     Control Rhythm()
     {
         var c = model.Draft;
-        return Ui.Row(36, Controls.Stepper("Work", c.Work, 10, 180, 5, v => { c.Work = v; Draw(); }).With(s => s.Name = "work"), Controls.Stepper("Break", c.Rest, 1, 60, 1, v => { c.Rest = v; Draw(); }));
+        return Ui.Row(36, Controls.Stepper("Work", c.Work, 10, 180, 5, v => { c.Work = v; Draw(); }), Controls.Stepper("Break", c.Rest, 1, 60, 1, v => { c.Rest = v; Draw(); }));
     }
 
     Control[] FreeTime()
@@ -286,7 +295,7 @@ sealed class MainWindow : Window
     {
         var c = model.Draft;
         var s = model.State;
-        var limits = Ui.Column(10, Ui.Card(Ui.Heading("Rhythm"), Rhythm(), Ui.Row(14, Ui.Soft("Breaks on"), Controls.Days(c.BreakDays, Draw))), Ui.Card(FreeTime()));
+        var limits = Ui.Column(10, Ui.Card(Ui.Heading("Rhythm"), Rhythm(), Ui.Row(14, Ui.Soft("Breaks on"), Controls.Days(c.BreakDays, Draw, "breaks"))), Ui.Card(FreeTime()));
         limits.IsEnabled = !model.Locked;
         var note = model.ResetAt is { } r ? $"The PIN will be removed at {Ui.At(r)} on {Controls.Day(Schedule.Weekday(DateTimeOffset.FromUnixTimeSeconds(r).ToLocalTime()))}. All limits stay until then."
             : model.PinSet && model.Guarded ? "Limits change only with the PIN. A forgotten PIN is reset by an administrator, so the person you limit needs a standard account."

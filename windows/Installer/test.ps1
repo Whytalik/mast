@@ -43,6 +43,8 @@ Check 'the break is on' (Select-String 'break started' $log -Quiet)
 Check 'and ends' (Soon { Select-String 'break finished, today: 1' $log -Quiet })
 Check 'without a crash' (-not $run.HasExited -and -not (Select-String 'stopped:' $log -Quiet))
 
+Stop-Process $run
+& "$PSScriptRoot\..\Render\bin\Release\net10.0-windows10.0.19041.0\Render.exe" --clicks; $bad += $LASTEXITCODE
 Check 'updates over itself' ((Run $setup '/VERYSILENT /SUPPRESSMSGBOXES') -eq 0)
 Check 'settings stay' (Soon { (Ask '{"op":"state"}').config.setupDone })
 Check 'uninstalls' ((Run "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES') -eq 0)

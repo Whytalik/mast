@@ -127,7 +127,7 @@ sealed class InkButton : Button
 
 static class Controls
 {
-    public static Control Switch(object label, bool on, Action<bool> set)
+    public static Control Switch(object label, bool on, Action<bool> set, int id = -1)
     {
         var knob = new Ellipse { Width = 12, Height = 12, Margin = new(3) };
         var track = new Border { Width = 32, Height = 18, CornerRadius = new(9), BorderThickness = new(1.5), Child = knob, VerticalAlignment = VerticalAlignment.Center };
@@ -147,7 +147,7 @@ static class Controls
         DockPanel.SetDock(track, Dock.Left);
         text.Margin = new(12, 0, 0, 0);
         row.Children.Add(track); row.Children.Add(text);
-        b = new InkButton(row, () => { on = !on; Show(); set(on); }, Role.Bare) { Name = "switch " + name };
+        b = new InkButton(row, () => { on = !on; Show(); set(on); }, Role.Bare) { Name = $"switch {name} {id}" };
         Show();
         return b;
     }
@@ -155,7 +155,7 @@ static class Controls
     static readonly string[] days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     public static string Day(int d) => days[d - 1];
 
-    public static Control Days(List<int> chosen, Action changed) => Ui.Row(4, [.. Schedule.AllDays.Select(d =>
+    public static Control Days(List<int> chosen, Action changed, string id) => Ui.Row(4, [.. Schedule.AllDays.Select(d =>
     {
         var text = Ui.Text(Day(d)[..3], 13).With(t => t.HorizontalAlignment = HorizontalAlignment.Center);
         var face = new Border { Width = 40, Height = 28, CornerRadius = new(5), Child = text };
@@ -167,7 +167,7 @@ static class Controls
             text.Foreground = on ? Ink.Text : Ink.Soft;
             b.Called($"{Day(d)}, {(on ? "chosen" : "not chosen")}");
         }
-        b = new InkButton(face, () => { if (!chosen.Remove(d)) chosen.Add(d); chosen.Sort(); Show(); changed(); }, Role.Bare);
+        b = new InkButton(face, () => { if (!chosen.Remove(d)) chosen.Add(d); chosen.Sort(); Show(); changed(); }, Role.Bare) { Name = $"{id} day {d}" };
         Show();
         return (Control)b;
     })]);
@@ -182,7 +182,7 @@ static class Controls
             less.Called($"{label}, less than {value} minutes"); more.Called($"{label}, more than {value} minutes");
         }
         void Move(int d) { value = Math.Clamp(d > 0 ? (value / step + 1) * step : ((value + step - 1) / step - 1) * step, low, high); Show(); set(value); }
-        less = new(Ui.Icon(Glyph.Minus, 12, Ink.Text), () => Move(-1)); more = new(Ui.Icon(Glyph.Plus, 12, Ink.Text), () => Move(1));
+        less = new(Ui.Icon(Glyph.Minus, 12, Ink.Text), () => Move(-1)) { Name = label + " less" }; more = new(Ui.Icon(Glyph.Plus, 12, Ink.Text), () => Move(1)) { Name = label + " more" };
         less.VerticalAlignment = more.VerticalAlignment = VerticalAlignment.Center;
         Show();
         return Ui.Column(8, Ui.Soft(label), Ui.Row(8, less, Ui.Column(0, figure, Ui.Soft("minutes", 11).With(t => t.HorizontalAlignment = HorizontalAlignment.Center)).With(p => p.Width = 64), more));

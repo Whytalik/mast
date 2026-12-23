@@ -1,6 +1,7 @@
 // Every screen as a PNG with sample data: Render <folder>. Nothing appears on the display.
-// Render --icon <file.ico> draws the icon of the program.
+// Render --clicks goes through the window against the installed service; Render --icon <file.ico> draws the icon of the program.
 using Avalonia;
+using Mast.Render;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
@@ -11,6 +12,7 @@ using Mast.Core;
 
 AppBuilder.Configure<MastApp>().UseSkia().UseHarfBuzz().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
 
+if (args is ["--clicks"]) { Environment.ExitCode = await Clicks.Run(); return; }
 if (args is ["--icon", var file]) { WriteIcon(file); return; }
 var folder = Directory.CreateDirectory(args[0]).FullName;
 

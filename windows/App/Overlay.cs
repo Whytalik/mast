@@ -53,12 +53,10 @@ sealed class Overlay
         time = now;
         foreach (var c in clocks) { c.Text = now; c.Called("Time left " + now); }
         if (windows.Count == 0 || Layout(windows[0]) != screens) { Cover(); return; }
-        foreach (var w in windows)
-        {
-            if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.FullScreen;
-            w.Topmost = false; w.Topmost = true;   // over a window that went on top in the meantime
-        }
-        if (!windows.Any(w => w.IsActive)) windows[0].Activate();
+        foreach (var w in windows) if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.FullScreen;
+        if (windows.Any(w => w.IsActive)) return;
+        foreach (var w in windows) { w.Topmost = false; w.Topmost = true; }   // over a window that went on top in the meantime
+        windows[0].Activate();
     }
 
     public void Close()
