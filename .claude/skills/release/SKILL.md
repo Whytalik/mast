@@ -15,4 +15,5 @@ Steps 4 to 6 publish. Before each of them say what will be pushed and where, and
    Put `url` and `sha256` into `packaging/mast.rb`, copy it to `Formula/mast.rb` in `Whytalik/homebrew-tap`, commit both and push; in this repository on `develop`, so that `main` stays at the release.
 6. **Release notes.** `gh release create vX.Y.Z --title "Mast X.Y.Z" --notes-file <file>`, the file holding the section of the changelog.
 7. **An urgent fix** starts from `main` instead, see the `git` skill: the same steps on its branch, then `main` is merged into `develop`.
-8. **Try it.** `brew update`, `brew install whytalik/tap/mast` (or `upgrade`), then `mast-setup install`, by someone who can use Homebrew on their Mac. If it fails, fix it with a new patch version; never move a published tag.
+8. **Windows** has versions of its own: `windows/Directory.Build.props`, `windows/CHANGELOG.md`, tag `windows-vX.Y.Z` on `develop`. Take the installer from the green run of that commit, `gh run download <run> -n installer`, and publish it with `gh release create windows-vX.Y.Z --prerelease --latest=false`: "Latest" stays with the Mac version.
+9. **Try it.** `brew update`, `brew install whytalik/tap/mast` (or `upgrade`), then `mast-setup install`, by someone who can use Homebrew on their Mac. If it fails, fix it with a new patch version; never move a published tag.

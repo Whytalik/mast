@@ -146,7 +146,7 @@ To notice a call, it looks at which app uses the microphone and whether a camera
 
 ## What you need
 
-- macOS 14.2 or later
+- macOS 14.2 or later. There is a first [test version for Windows](windows/README.md), without apps and night time
 - An administrator password for the installation
 - Xcode Command Line Tools, which Homebrew needs anyway
 
