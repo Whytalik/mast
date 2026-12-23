@@ -21,9 +21,10 @@ An earlier yes does not cover the next push. Before the first push to a public r
 - Work on a short branch from `develop` (`fix-hidden-break`), open a pull request into `develop` (`gh pr create --base develop`), merge when CI is green.
 - A release moves `main` forward to `develop` without a pull request, see the `release` skill. A pull request from `develop` would be squashed, so the two would drift apart, and GitHub would delete `develop` after the merge.
 - An urgent fix of a release that cannot wait for what is on `develop`: branch from `main`, pull request into `main`, release it from there, then merge `main` into `develop` and push.
+- After a merge delete the branch at once, without asking. GitHub deletes its own copy; the local one goes with `git branch -D`, but only if the pull request is merged and its last commit (`headRefOid`) is the tip of the local branch. If not, keep it and say so.
 - The pull request title follows the same rules, because it becomes the commit when squashed.
 - A release is a tag `vX.Y.Z` on `main`, equal to the version in `Resources/Info.plist`. The next version follows from the types since the last tag: `!` major, `feat` minor, otherwise patch.
 
 ## Never without a separate, explicit request
 
-Force push, rewriting pushed commits, `reset --hard` or `clean` over uncommitted work, deleting branches or tags.
+Force push, rewriting pushed commits, `reset --hard` or `clean` over uncommitted work, deleting tags or branches that are not merged, and ever deleting `main` or `develop`.
