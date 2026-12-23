@@ -42,8 +42,12 @@ func readJSON(_ path: String) -> [String: Any]? {
 }
 func writeJSON(_ obj: [String: Any], _ path: String, mode: Int) {
     guard let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]) else { return }
-    try? d.write(to: URL(fileURLWithPath: path), options: .atomic)   // rename: does not follow symlinks
-    try? FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: path)
+    // The mode is set before the file gets its name: the app must never meet one it may not read yet.
+    let new = path + "." + UUID().uuidString
+    let fd = open(new, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+    guard fd >= 0 else { return }
+    let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    guard (try? handle.write(contentsOf: d)) != nil, fchmod(fd, mode_t(mode)) == 0, rename(new, path) == 0 else { unlink(new); return }
 }
 
 func hashPin(_ pin: String, _ salt: Data) -> String {
