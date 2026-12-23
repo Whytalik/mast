@@ -18,7 +18,7 @@ import SwiftUI
         w.close()
     }
     let apps = [("Safari", "com.apple.Safari"), ("Google Chrome", "com.google.Chrome"), ("Firefox", "org.mozilla.firefox"), ("Mail", "com.apple.mail"), ("Music", "com.apple.Music")]
-    let sample = MastConfig(adult: true, groups: [
+    let sample = MastConfig(adult: true, adultSites: ["example.com"], groups: [
         SiteGroup(name: "YouTube", domains: ["youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"], apps: [ListedApp(id: "com.apple.TV", name: "TV")], allow: ["free", "12:00-13:00"]),
         SiteGroup(name: "Instagram", domains: ["instagram.com", "i.instagram.com"], apps: [ListedApp(id: "com.hnc.Discord", name: "Discord"), ListedApp(id: "ru.keepcoder.Telegram", name: "Telegram")]), SiteGroup(name: CommandLine.arguments.contains("--cyrillic") ? "Серіали й фільми" : "Movies & TV", domains: ["netflix.com"], allow: ["free"])],
         night: NightConfig(enabled: true, apps: apps.map { ListedApp(id: $0.1, name: $0.0) }))

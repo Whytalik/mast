@@ -8,14 +8,14 @@ Mast — a macOS self-control tool: 50/10 work/break timer, site blocking via `/
 
 ```
 ./scripts/build.sh       # swift build both binaries into build/, assemble + ad-hoc sign build/Mast.app
-./scripts/test-daemon.sh   # daemon end to end on temporary files, 49 checks, ~40 s
+./scripts/test-daemon.sh   # daemon end to end on temporary files, 50 checks, ~40 s
 ./scripts/test-app.sh      # the real app driven with clicks, 42 checks, ~2 min; covers the screen at times. With names it runs only those: window apps access
 ./scripts/build.sh && build/mast --render build/screens   # every screen as a PNG
 swift test               # MastCore; needs Xcode, not only the Command Line Tools
 ./scripts/install.sh     # sudo; copies to /Applications and /Library, (re)loads LaunchDaemon + LaunchAgent
 ./scripts/uninstall.sh   # sudo; removes everything incl. the /etc/hosts section
 ./scripts/readme-pictures.sh     # redraw docs/assets from the app; needs ffmpeg
-./scripts/update-adult-list.sh   # refresh Resources/adult.txt from StevenBlack/hosts
+./scripts/update-adult-list.sh   # refresh Resources/adult.txt from StevenBlack/hosts, the most visited ones by Tranco
 ```
 
 Checking the UI without installing:
@@ -40,7 +40,7 @@ Two programs that talk only through files, and a library both use:
 
 | Path | Owner | Purpose |
 |---|---|---|
-| `/Library/Application Support/Mast/blocks.json` | root | the config (groups, free ranges, adult flag, `night`) — schema in `Resources/blocks.default.json` |
+| `/Library/Application Support/Mast/blocks.json` | root | the config (groups, free ranges, adult flag and own adult sites, `night`) — schema in `Resources/blocks.default.json` |
 | `…/pin.json`, `…/night-state.json` | root, 0600 | PBKDF2 PIN hash + `resetAt`; night snooze state |
 | `…/status.json`, `…/night.json` | root, 0644 | daemon publishes state for the app to read |
 | `/Users/Shared/mast-request.json` → `mast-result.json` | app → daemon | request `{id, op, pin, …}`; reply `{id, ok, error}`. Ops: `check`, `apply`, `setPin`, `removePin`, `forgot`, `cancelReset`, `guardPin`, `nightExtend`, `disable`, `leaving` |

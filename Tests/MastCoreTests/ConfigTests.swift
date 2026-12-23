@@ -31,6 +31,15 @@ final class ConfigTests: XCTestCase {
         XCTAssertFalse(c.breaksRun(at: at(2, 12), calendar: calendar))
     }
 
+    func testOwnAdultSitesFollowTheSwitch() {
+        var c = MastConfig(adult: true, adultSites: [" Bad.Example ", "no/host"]).sanitized()
+        XCTAssertEqual(c.adultSites, ["bad.example"])
+        XCTAssertTrue(c.blockedDomains(at: at(2, 20), calendar: calendar).contains("www.bad.example"))
+        XCTAssertEqual(c.alwaysBlockedSites, ["bad.example"])
+        c.adult = false
+        XCTAssertEqual(c.blockedDomains(at: at(2, 20), calendar: calendar) + c.alwaysBlockedSites, [])
+    }
+
     func testGroupDays() {
         let g = SiteGroup(name: "Y", domains: ["y.com"], days: [1, 2, 3, 4, 5])
         XCTAssertTrue(g.blocked(at: at(6, 12), free: [], calendar: calendar))

@@ -9,7 +9,7 @@ printf 'import Foundation\nsleep(120)\n' > "$T/f.swift"; swiftc "$T/f.swift" -o 
 new() { S="$T/$1"; mkdir -p "$S/d" "$S/pol"; cd "$S" || exit 1; printf '127.0.0.1 localhost\n' > hosts; cp hosts hosts0
         cp "$ROOT/Resources/adult.txt" "$ROOT/Resources/adult-popular.txt" d/; python3 -c "
 import json,sys
-c=json.load(open(sys.argv[1])); c['setupDone']=c['adult']=True
+c=json.load(open(sys.argv[1])); c['setupDone']=c['adult']=True; c['adultSites']=['own.example']
 for g in c['groups']: g['enabled']=True
 json.dump(c,open('d/blocks.json','w'))" "$ROOT/Resources/blocks.default.json"
         A=(--dir "$S/d" --hosts "$S/hosts" --request "$S/req" --result "$S/res" --policy-dir "$S/pol" --grace 4); }
@@ -38,8 +38,9 @@ fresh() { new fresh; cp "$ROOT/Resources/blocks.default.json" d/blocks.json; "$D
 hosts() { new hosts; "$D" --once "${A[@]}" >/dev/null 2>&1
   ok "hosts: sites blocked" 'grep -q "^0.0.0.0 instagram.com" hosts'
   ok "hosts: Private Relay off" 'grep -q "^0.0.0.0 mask.icloud.com" hosts'
-  ok "browsers: 6 policies" '[ $(grep -l DnsOverHttpsMode pol/*.plist | wc -l) -eq 6 ]'
   pol() { plutil -extract "$2" json -o - "pol/$1.plist" 2>/dev/null; }
+  ok "hosts: own adult site blocked" 'grep -q "^0.0.0.0 www.own.example" hosts && pol com.google.Chrome URLBlocklist | grep -q "\"own.example\""'
+  ok "browsers: 6 policies" '[ $(grep -l DnsOverHttpsMode pol/*.plist | wc -l) -eq 6 ]'
   ok "browsers: sites closed at all hours" 'pol com.google.Chrome URLBlocklist | grep -q "\"instagram.com\"" && pol com.google.Chrome URLBlocklist | grep -q "\"pornhub.com\""'
   ok "browsers: no sites with open hours" '! pol com.google.Chrome URLBlocklist | grep -q "\"youtube.com\""'
   ok "Firefox: adult sites" 'pol org.mozilla.firefox WebsiteFilter | grep -q "pornhub.com"'
@@ -106,4 +107,4 @@ P
   sleep 8; ok "off: then asleep" 'asleep $P'; ask '{"id":"5","op":"disable","pin":"1234"}'; sleep 1.5; ok "off: works again afterwards" 'grep -q "\"ok\" : true" res && awake $P'; }
 
 for s in fresh hosts pin junk nightboot nightlate group guard off; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
-wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 49 ]
+wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 50 ]

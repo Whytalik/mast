@@ -26,6 +26,8 @@ public func validHost(_ s: String) -> Bool {
     !s.isEmpty && s.count < 254 && s.allSatisfy { ($0.isASCII && ($0.isLetter || $0.isNumber)) || $0 == "." || $0 == "-" }
 }
 
+private func validHosts(_ h: [String]) -> [String] { h.map { $0.lowercased().trimmingCharacters(in: .whitespaces) }.filter(validHost) }
+
 private func validDays(_ d: [Int]) -> [Int] { Set(d).intersection(allDays).sorted() }
 
 private func validApps(_ apps: [ListedApp]) -> [ListedApp] {
@@ -105,13 +107,14 @@ public struct MastConfig: Codable, Equatable {
     public var breakDays: [Int]
     public var free: [String]
     public var adult: Bool
+    public var adultSites: [String]   // added by the user, closed together with the list
     public var groups: [SiteGroup]
     public var night: NightConfig
 
     public init(setupDone: Bool = true, work: Int = 50, rest: Int = 10, breakDays: [Int] = allDays, free: [String] = ["19:00-21:00"],
-                adult: Bool = false, groups: [SiteGroup] = [], night: NightConfig = NightConfig()) {
+                adult: Bool = false, adultSites: [String] = [], groups: [SiteGroup] = [], night: NightConfig = NightConfig()) {
         (self.setupDone, self.work, self.rest, self.breakDays) = (setupDone, work, rest, breakDays)
-        (self.free, self.adult, self.groups, self.night) = (free, adult, groups, night)
+        (self.free, self.adult, self.adultSites, self.groups, self.night) = (free, adult, adultSites, groups, night)
     }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -121,6 +124,7 @@ public struct MastConfig: Codable, Equatable {
         breakDays = (try? c.decode([Int].self, forKey: .breakDays)) ?? allDays
         free = (try? c.decode([String].self, forKey: .free)) ?? ["19:00-21:00"]
         adult = (try? c.decode(Bool.self, forKey: .adult)) ?? true
+        adultSites = (try? c.decode([String].self, forKey: .adultSites)) ?? []
         groups = (try? c.decode([SiteGroup].self, forKey: .groups)) ?? []
         night = (try? c.decode(NightConfig.self, forKey: .night)) ?? NightConfig()
     }
@@ -139,11 +143,12 @@ public struct MastConfig: Codable, Equatable {
         c.rest = min(max(rest, 1), 60)
         c.breakDays = validDays(breakDays)
         c.free = free.filter(validRange)
+        c.adultSites = validHosts(adultSites)
         c.groups = groups.map { g in
             var g = g
             g.name = String(g.name.prefix(60))
             if g.icon?.range(of: #"^[a-z0-9.]{1,40}$"#, options: .regularExpression) == nil { g.icon = nil }
-            g.domains = g.domains.map { $0.lowercased().trimmingCharacters(in: .whitespaces) }.filter(validHost)
+            g.domains = validHosts(g.domains)
             g.allow = g.allow.filter { $0 == "free" || validRange($0) }
             g.days = validDays(g.days)
             g.apps = validApps(g.apps)
@@ -160,7 +165,7 @@ public struct MastConfig: Codable, Equatable {
 
     public func blockedDomains(at date: Date, calendar: Calendar = .current) -> [String] {
         guard setupDone else { return [] }
-        let hosts = groups.filter { $0.blocked(at: date, free: free, calendar: calendar) }.flatMap(\.domains).filter(validHost)
+        let hosts = (groups.filter { $0.blocked(at: date, free: free, calendar: calendar) }.flatMap(\.domains) + (adult ? adultSites : [])).filter(validHost)
         return Set(hosts.flatMap { h in h.hasPrefix("www.") ? [h] : [h] + Self.commonSubdomains.map { $0 + "." + h } }.filter(validHost)).sorted()
     }
 
@@ -168,7 +173,8 @@ public struct MastConfig: Codable, Equatable {
     /// again only every 15 minutes or so, so a site with open hours would stay closed after its group has opened.
     public var alwaysBlockedSites: [String] {
         guard setupDone else { return [] }
-        return Set(groups.filter { $0.enabled && $0.allow.isEmpty && Set($0.days).isSuperset(of: allDays) }.flatMap(\.domains).filter(validHost)
+        let closed = groups.filter { $0.enabled && $0.allow.isEmpty && Set($0.days).isSuperset(of: allDays) }.flatMap(\.domains)
+        return Set((closed + (adult ? adultSites : [])).filter(validHost)
             .map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }).sorted()
     }
 

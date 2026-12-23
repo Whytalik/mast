@@ -16,7 +16,12 @@ struct SitesView: View {
                                  remove: { open = Set(open.filter { $0 != i }.map { $0 > i ? $0 - 1 : $0 }); model.draft.groups.remove(at: i) })
                     }
                     Card {
-                        Toggle(isOn: $model.draft.adult) { Text("Adult sites, about 80,000. Closed at all hours.") }.toggleStyle(InkToggle()).frame(height: 48)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Toggle(isOn: $model.draft.adult) { Text("Adult sites, the 540 most visited. Closed at all hours.") }.toggleStyle(InkToggle()).frame(height: 48)
+                            if model.draft.adult {
+                                VStack(alignment: .leading, spacing: 12) { SiteList(prompt: "Add a site that is missing", sites: $model.draft.adultSites) }.padding(.bottom, 14)
+                            }
+                        }
                     }
                     Button { model.draft.groups.append(SiteGroup(name: "New group", domains: [])); open.insert(model.draft.groups.count - 1) }
                         label: { Label("Add a group", systemImage: "plus") }.buttonStyle(PlainButton())
@@ -36,7 +41,6 @@ struct GroupRow: View {
     var allOpen = false
     var expanded: Bool
     var toggle: () -> Void, remove: () -> Void
-    @State private var typed = ""
 
     private var content: String {
         func n(_ c: Int, _ w: String) -> String? { c == 0 ? nil : "\(c) \(w)\(c == 1 ? "" : "s")" }
@@ -95,14 +99,7 @@ struct GroupRow: View {
             }
         }
         block("globe", "Sites") {
-            HStack {
-                BoardField(prompt: "Add sites, for example youtube.com", text: $typed, submit: add)
-                Button("Add", action: add).buttonStyle(PlainButton()).disabled(hosts(from: typed).isEmpty)
-            }
-            if !group.domains.isEmpty {
-                Text("Pages that are already open may keep working until you reload them.").font(Face.text(12)).foregroundStyle(Ink.soft)
-            }
-            if !group.domains.isEmpty { Flow { ForEach(group.domains, id: \.self) { d in chip(d) } } }
+            SiteList(prompt: "Add sites, for example youtube.com", sites: $group.domains)
         }
         block("macwindow", "Apps") {
             Button { AppList.pick(into: $group.apps, refuse: refuse) } label: { Label("Add an app", systemImage: "plus") }.buttonStyle(PlainButton())
@@ -130,13 +127,30 @@ struct GroupRow: View {
         }
         .padding(.vertical, 8).overlay(alignment: .top) { Hairline() }
     }
+}
+
+struct SiteList: View {
+    var prompt: String
+    @Binding var sites: [String]
+    @State private var typed = ""
+
+    var body: some View {
+        HStack {
+            BoardField(prompt: prompt, text: $typed, submit: add)
+            Button("Add", action: add).buttonStyle(PlainButton()).disabled(hosts(from: typed).isEmpty)
+        }
+        if !sites.isEmpty {
+            Text("Pages that are already open may keep working until you reload them.").font(Face.text(12)).foregroundStyle(Ink.soft)
+            Flow { ForEach(sites, id: \.self) { d in chip(d) } }
+        }
+    }
 
     private func add() {
-        group.domains += hosts(from: typed).filter { !group.domains.contains($0) }
+        sites += hosts(from: typed).filter { !sites.contains($0) }
         typed = ""
     }
     private func chip(_ d: String) -> some View {
-        Button { group.domains.removeAll { $0 == d } } label: {
+        Button { sites.removeAll { $0 == d } } label: {
             HStack(spacing: 7) { Text(d).font(Face.text(12)); Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.soft) }
                 .foregroundStyle(Ink.text).padding(.horizontal, 10).frame(height: 24)
                 .background(RoundedRectangle(cornerRadius: Radius.row).fill(Ink.faint))

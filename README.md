@@ -62,7 +62,7 @@ Odysseus had himself tied to the mast before the sirens began to sing. Mast work
 - **One group, one rule.** Put YouTube and the TV app into one group, and they close and open together: during your free time, at hours of their own, or only on some days.
 - **The whole Mac at once.** Sites are blocked through `/etc/hosts`, not by a browser extension. For groups that are closed at all hours, a policy in Chrome, Edge, Brave, Vivaldi, Chromium and Arc also covers every subdomain.
 - **Apps sleep, they are not closed.** An open app is hidden and stopped with everything in it, unsaved text included, and wakes when its group opens.
-- **Adult sites** have one switch and a list of about 80,000. The best known ones are also covered with all their subdomains by the browser policy; Firefox needs a restart for that.
+- **Adult sites** have one switch and a list of the 540 most visited. You can add any that are missing. The best known ones are also covered with all their subdomains by the browser policy; Firefox needs a restart for that.
 
 ### A quiet night
 
