@@ -14,6 +14,7 @@ function Run($exe, $list) { $p = Start-Process $exe $list -PassThru -Wait; $p.Ex
 
 $setup = (Get-ChildItem "$PSScriptRoot\..\out\Mast-Setup-*.exe").FullName
 Check 'installs' ((Run $setup '/VERYSILENT /SUPPRESSMSGBOXES') -eq 0)
+Check 'the licenses of its libraries come along' ((Get-ChildItem "$app\licenses").Count -ge 10)
 Check 'service runs' (Soon { (Get-Service MastService).Status -eq 'Running' })
 Check 'nothing is closed before the setup' ([Convert]::ToBase64String([IO.File]::ReadAllBytes($hosts)) -eq $before)
 Check 'settings are kept from other users' ((Get-Acl "$env:ProgramData\Mast").Access.IdentityReference.Value -notmatch 'Users|Everyone')

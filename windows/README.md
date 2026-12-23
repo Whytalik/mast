@@ -36,6 +36,8 @@ Mast makes no network requests.
 - **The antivirus complains about the hosts file:** Mast writes the closed sites there. Tell us which antivirus it was.
 - Anything else: [open an issue](https://github.com/Whytalik/mast/issues) with the last lines of `%LOCALAPPDATA%\Mast\Mast.log`.
 
+It is built with [Avalonia](https://avaloniaui.net) and .NET. The licenses of everything inside are in `C:\Program Files\Mast\licenses`.
+
 ## Build
 
 On Windows with the .NET 10 SDK and Inno Setup 6: `windows/build.ps1`. `Core` holds the rules, `Service` closes the sites, `App` is the window and the timer, `Render` draws every screen to a picture, `Tests` checks the rules and the service. The app talks to the service over the named pipe `mast`.
