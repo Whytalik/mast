@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.1.0 (2026-12-23)
 
 - **Disable blocking** opens every site and app for an hour, also at night, and no breaks come in that time. It needs the PIN if there is one, and can be used again once the hour is over.
 - Mast answers the PIN, saved settings and other requests at once instead of after a second or more.
