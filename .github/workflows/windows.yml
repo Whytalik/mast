@@ -31,7 +31,7 @@ jobs:
           }
           $bad = 0
           foreach ($r in $runs) {
-            if (-not $r.Process.WaitForExit(240000)) { $r.Process.Kill(); Write-Output "$($r.Part): no end after 4 minutes"; $bad++ }
+            if (-not $r.Process.WaitForExit(180000)) { $r.Process.Kill(); Write-Output "$($r.Part): no end after 3 minutes"; $bad++ }
             Write-Output "== $($r.Part), exit code $($r.Process.ExitCode)"
             Get-Content "$($r.Part).log", "$($r.Part).err"
             if ($r.Process.ExitCode -ne 0) { $bad++ }

@@ -23,7 +23,7 @@ If the antivirus objects, do not switch it off. Tell us what it said: that is a 
 |---|---|---|
 | 1. Sleep | hides and stops one app you choose | about 30 seconds, never more than a minute |
 | 2. One site | `example.com` in the hosts file of Windows | about a minute |
-| 3. Long list | 80,000 made-up names in the hosts file | about a minute |
+| 3. Long list | 80,000 made-up names and `example.com` in the hosts file | about a minute |
 | 4. Browser rules | Chrome and Edge block `example.org` and use the DNS of Windows | until you have answered |
 | 5. Call | nothing, it only looks | |
 
@@ -37,4 +37,4 @@ To remove it, finish the program, then delete its folder and `%LOCALAPPDATA%\Mas
 
 ## What is in the report
 
-Version of Windows, name of the antivirus, names of the apps you chose, names of programs that used the microphone, camera or speakers during check 5, measurements, and your answers. No window titles, file names, user name or paths. The program sends nothing anywhere; it only looks up the addresses of `example.com` and `example.net`.
+Version of Windows, name of the antivirus, names of the apps you chose, names of programs that used the microphone, camera or speakers during check 5, measurements, and your answers. No window titles, file names, user name or paths. The program sends nothing anywhere; it only looks up addresses under `example.com` and `example.net`.
