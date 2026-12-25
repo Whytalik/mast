@@ -227,11 +227,12 @@ let openRequest = Notification.Name("app.mast.open")
                 postponed = 0
             } else {
                 due = min(due, now.addingTimeInterval(work))
+                let callWaits = prefs.bool(forKey: "deferCalls") && inCall
                 if now >= due {
-                    if prefs.bool(forKey: "deferCalls") && inCall { waitingCall = true } else { start(rest) }
-                } else if due.timeIntervalSince(now) <= 300 && !warned && prefs.bool(forKey: "warn") && work > 600 {
+                    if callWaits { waitingCall = true } else { start(rest) }
+                } else if !warned, prefs.bool(forKey: "warn"), work > 600, let hint = breakHint(left: due.timeIntervalSince(now), waitsForCall: callWaits) {
                     warned = true
-                    showToast("Break in 5 min")
+                    showToast(hint)
                 }
             }
             if due.timeIntervalSince(now) > 300 { warned = false }

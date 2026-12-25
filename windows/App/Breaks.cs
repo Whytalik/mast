@@ -87,8 +87,9 @@ sealed class Breaks
             else
             {
                 due = Math.Min(due, now + Work);
-                if (now >= due) { if (S.DeferCalls && Call) waitingCall = true; else Begin(Rest); }
-                else if (due - now <= 300 && !warned && S.Warn && Work > 600) { warned = true; Hint.Say("Break in 5 min"); }
+                var callWaits = S.DeferCalls && Call;
+                if (now >= due) { if (callWaits) waitingCall = true; else Begin(Rest); }
+                else if (!warned && S.Warn && Work > 600 && CallTracker.BreakHint(due - now, callWaits) is { } hint) { warned = true; Hint.Say(hint); }
             }
             if (due - now > 300) warned = false;
         }

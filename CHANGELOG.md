@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- No hint about a break while it waits for a call. A pause of a few seconds in the sound no longer counts as the end of the call, and a hint after a call names the time that is really left.
+
 ## 1.2.0 (2026-12-23)
 
 - Add your own adult sites to the list, under Blocks. They close with the same switch, with their usual subdomains.

@@ -81,6 +81,12 @@ HashSet<string> none = [], chrome = ["chrome.exe"], zoom = ["Zoom.exe"], recorde
 var calls = new CallTracker();
 Same("calls", [calls.Update(recorder, none, false, 0), calls.Update(chrome, chrome, false, 10), calls.Update(none, chrome, false, 800), calls.Update(none, chrome, false, 1000), calls.Update(none, zoom, false, 1001), calls.Update(none, none, true, 1002)],
     false, true, true, false, true, true);
+HashSet<string> discord = ["Discord.exe"];
+calls = new();
+Same("a short gap does not end the call", [calls.Update(discord, discord, false, 0), calls.Update(none, none, false, 3), calls.Update(none, discord, false, 6), calls.Update(none, none, false, 35), calls.Update(none, none, false, 36)],
+    true, true, true, true, false);
+Same("no hint before a break that waits", [CallTracker.BreakHint(301, false), CallTracker.BreakHint(300, false), CallTracker.BreakHint(300, true), CallTracker.BreakHint(130, false)],
+    null, "Break in 5 min", null, "Break in 3 min");
 
 Console.WriteLine(failed == 0 ? "all passed" : $"{failed} failed");
 return failed;

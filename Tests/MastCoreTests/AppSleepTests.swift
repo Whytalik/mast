@@ -58,8 +58,26 @@ final class CallTrackerTests: XCTestCase {
             XCTAssertTrue(t.update(microphone: [], sound: [app], camera: false, now: 0), app)
             XCTAssertEqual(t.source, CallTracker.family(app))
         }
-        XCTAssertFalse(t.update(microphone: [], sound: ["com.hnc.Discord"], camera: false, now: 1))
-        XCTAssertTrue(t.update(microphone: ["com.hnc.Discord.helper"], sound: [], camera: false, now: 2))
+        XCTAssertFalse(t.update(microphone: [], sound: ["com.hnc.Discord"], camera: false, now: 100))
+        XCTAssertTrue(t.update(microphone: ["com.hnc.Discord.helper"], sound: [], camera: false, now: 101))
         XCTAssertTrue(t.update(microphone: [], sound: ["com.hnc.Discord"], camera: false, now: 9000))
+    }
+
+    func testShortGapDoesNotEndTheCall() {
+        var t = CallTracker()
+        XCTAssertTrue(t.update(microphone: ["com.hnc.Discord"], sound: ["com.hnc.Discord"], camera: false, now: 0))
+        XCTAssertTrue(t.update(microphone: [], sound: [], camera: false, now: 3))
+        XCTAssertEqual(t.source, "com.hnc.discord")
+        XCTAssertTrue(t.update(microphone: [], sound: ["com.hnc.Discord"], camera: false, now: 6))
+        XCTAssertTrue(t.update(microphone: [], sound: [], camera: false, now: 35))
+        XCTAssertFalse(t.update(microphone: [], sound: [], camera: false, now: 36))
+        XCTAssertNil(t.source)
+    }
+
+    func testNoHintBeforeABreakThatWaits() {
+        XCTAssertNil(breakHint(left: 301, waitsForCall: false))
+        XCTAssertEqual(breakHint(left: 300, waitsForCall: false), "Break in 5 min")
+        XCTAssertNil(breakHint(left: 300, waitsForCall: true))
+        XCTAssertEqual(breakHint(left: 130, waitsForCall: false), "Break in 3 min")
     }
 }
