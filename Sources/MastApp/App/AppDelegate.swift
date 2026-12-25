@@ -104,6 +104,8 @@ let openRequest = Notification.Name("app.mast.open")
         }
         NSApp.setActivationPolicy(.regular)
         window?.makeKeyAndOrderFront(nil)
+        // macOS may refuse to activate a background app, and the window would stay behind the others
+        window?.orderFrontRegardless()
         NSApp.activate(ignoringOtherApps: true)
     }
 
