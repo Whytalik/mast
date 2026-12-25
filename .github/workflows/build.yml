@@ -21,6 +21,7 @@ jobs:
 
   # The formula as people get it: installed by Homebrew, set up as root, and removed again.
   formula:
+    needs: build   # side by side, one of the two often got no macOS machine
     runs-on: macos-15
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
