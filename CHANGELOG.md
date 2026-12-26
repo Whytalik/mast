@@ -2,13 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.3.0 (2026-12-26)
 
 - "Disable blocking" is now **Unblock 1 h**, and there are three a day. Choose another number, 0 to 5, in the settings: once a day, and it counts from the next 04:00.
 - **Block again** closes everything before the hour is over, without the PIN.
 - **Day off** opens everything until 04:00, for holidays. There are five a year.
 - An unblock no longer starts the work time from the beginning, so breaks come even on a day with several unblocks.
-- Chrome, Edge, Brave, Vivaldi and Arc open and close sites within seconds after a change. Before, they could take 15 minutes.
+- An open Chrome opens and closes sites within seconds after a change. Before, a site could stay closed until the browser was restarted. Edge, Brave, Vivaldi and Arc get the same rules, but were not tried.
 - No hint about a break while it waits for a call. A pause of a few seconds in the sound no longer counts as the end of the call, and a hint after a call names the time that is really left.
 
 ## 1.2.0 (2026-12-23)
