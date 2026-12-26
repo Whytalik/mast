@@ -172,7 +172,7 @@ static class Controls
         return (Control)b;
     })]);
 
-    public static Control Stepper(string label, int value, int low, int high, int step, Action<int> set, string unit = "minutes")
+    public static Control Stepper(string label, int value, int low, int high, int step, Action<int> set, string unit = "minutes", bool titled = true)
     {
         var figure = Ui.Figure($"{value}", 32).With(f => f.HorizontalAlignment = HorizontalAlignment.Center);
         InkButton less = null!, more = null!;
@@ -185,7 +185,7 @@ static class Controls
         less = new(Ui.Icon(Glyph.Minus, 12, Ink.Text), () => Move(-1)) { Name = label + " less" }; more = new(Ui.Icon(Glyph.Plus, 12, Ink.Text), () => Move(1)) { Name = label + " more" };
         less.VerticalAlignment = more.VerticalAlignment = VerticalAlignment.Center;
         Show();
-        return Ui.Column(8, Ui.Soft(label), Ui.Row(8, less, Ui.Column(0, figure, Ui.Soft(unit, 11).With(t => t.HorizontalAlignment = HorizontalAlignment.Center)).With(p => p.Width = 64), more));
+        return Ui.Column(8, titled ? Ui.Soft(label) : null, Ui.Row(8, less, Ui.Column(0, figure, Ui.Soft(unit, 11).With(t => t.HorizontalAlignment = HorizontalAlignment.Center)).With(p => p.Width = 64), more));
     }
 
     public static TextBox Field(string prompt, string text = "") => new TextBox

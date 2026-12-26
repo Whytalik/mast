@@ -304,7 +304,7 @@ sealed class MainWindow : Window
             { Name = "change limit", VerticalAlignment = VerticalAlignment.Center, IsEnabled = value != model.UnblockLimit && !model.Busy };
         var card = Ui.Card(Ui.Heading("Unblocks", model.NextLimit is { } next ? $"{model.UnblockLimit} until 04:00, then {next}. It can be changed again after that."
                 : "How often a day everything may be opened for an hour. A change counts from the next 04:00, and only one a day is possible."),
-            Ui.Row(22, Controls.Stepper("Unblocks", value, 0, Pauses.Most, 1, v => { picked = v; Draw(); }, "a day"), change));
+            Ui.Row(22, Controls.Stepper("Unblocks", value, 0, Pauses.Most, 1, v => { picked = v; Draw(); }, "a day", titled: false), change));
         card.IsEnabled = !model.Locked && model.NextLimit == null;
         return card;
     }

@@ -32,7 +32,7 @@ sealed class PinSheet : UserControl
         note.TextAlignment = TextAlignment.Center; note.MinHeight = 40;
         AutomationProperties.SetLiveSetting(note, AutomationLiveSetting.Assertive);
         if (mode == Sheet.Remove) all.Children.Add(new InkButton("Remove PIN", async () => { if (await model.RemovePin()) Close(); else Say(model.Error); }, Role.Main));
-        else if (!Types) all.Children.Add(new InkButton("Start the day off", async () => { if (await model.StartDayOff()) Close(); else Say(model.Error); }, Role.Main) { Name = "start day off", IsEnabled = !model.Busy });
+        else if (!Types) all.Children.Add(new InkButton("Start the day off", async () => { if (await model.StartDayOff()) Close(); else Say(model.Error); }, Role.Main) { Name = "start day off", HorizontalAlignment = HorizontalAlignment.Center, IsEnabled = !model.Busy });
         else
         {
             var pad = new Grid { ColumnDefinitions = new("*,*,*"), RowDefinitions = new("Auto,Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
