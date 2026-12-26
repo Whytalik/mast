@@ -89,6 +89,8 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     func blockAgain() async { _ = await pause("enable") }
     func setLimit(_ n: Int) async { _ = await pause("setLimit", ["pin": sessionPin ?? "", "value": n]) }
     func showOff(_ night: [String: Any]) {
+        // right after sleep the published state is old for a second: a break must not start in an unblock
+        if night.isEmpty, let off = offUntil, Date() < off { return }
         if let left = night["unblocksLeft"] as? Int, let limit = night["unblockLimit"] as? Int, let days = night["daysOffLeft"] as? Int {
             if unblocksLeft != left { unblocksLeft = left }
             if unblockLimit != limit { unblockLimit = limit }
