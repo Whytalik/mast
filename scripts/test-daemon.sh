@@ -43,7 +43,7 @@ hosts() { new hosts; "$D" --once "${A[@]}" >/dev/null 2>&1
   ok "browsers: 6 policies" '[ $(grep -l DnsOverHttpsMode pol/*.plist | wc -l) -eq 6 ]'
   ok "browsers: sites closed at all hours" 'pol com.google.Chrome URLBlocklist | grep -q "\"instagram.com\"" && pol com.google.Chrome URLBlocklist | grep -q "\"pornhub.com\""'
   ok "browsers: no sites with open hours" '! pol com.google.Chrome URLBlocklist | grep -q "\"youtube.com\""'
-  MINE="pol/$(id -un)/com.google.Chrome.plist"; ok "browsers: told at once through the file of the user" '[ -e "$MINE" ]'; touch -t 202001010000 "$MINE"
+  MINE="pol/$(id -un)/com.google.Chrome.plist"; ok "browsers: told at once through the file of the login name" '[ -e "$MINE" ] && [ -e pol/root/com.google.Chrome.plist ]'; touch -t 202001010000 "$MINE"
   ok "Firefox: adult sites" 'pol org.mozilla.firefox WebsiteFilter | grep -q "pornhub.com"'
   plutil -insert URLBlocklist.0 -string admin.example pol/com.google.Chrome.plist; python3 -c "
 import json; c=json.load(open('d/blocks.json')); c['adult']=False; [g.update(enabled=False) for g in c['groups']]; json.dump(c,open('d/blocks.json','w'))"
