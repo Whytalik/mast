@@ -91,6 +91,7 @@ import SwiftUI
         await click(o, 150, 463); check("unblocking works without a PIN", await until(5) { m.offUntil != nil && !m.busy && m.unblocksLeft == 2 })
         await nap(1.2); shot(o, "off"); let end = m.offUntil
         await click(o, 150, 463); await nap(1.5); check("a second click changes nothing", m.offUntil == end && m.error == nil && m.unblocksLeft == 2)
+        m.showOff([:]); check("the unblock lasts while the service is silent, as after sleep", m.offUntil == end)
         app.due = Date(); await nap(2.2)
         check("no break in the open hour", app.breakEnd == nil && app.due > Date())
         app.due = Date().addingTimeInterval(600); await nap(3.2)
