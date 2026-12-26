@@ -78,13 +78,13 @@ Check("the fifth wrong PIN locks", pin.Verify("0000", 0)!.Contains("Locked") && 
 Check("only 4 to 8 digits", Pin.Valid("1234") && !Pin.Valid("123") && !Pin.Valid("123456789") && !Pin.Valid("12a4"));
 
 var p = new Pauses();
-Same("three unblocks a day", new[] { At(1, 10), At(1, 12), At(1, 14), At(1, 16), At(2, 3, 59), At(2, 4) }.Select(t => p.Start(t) == null), true, true, true, false, false, true);
+Same("three unblocks a day", new[] { At(1, 10), At(1, 12), At(1, 14), At(1, 16), At(2, 3, 59), At(2, 4) }.Select(t => p.Start(t) == null).ToArray(), true, true, true, false, false, true);
 Check("ending early gives nothing back", p.Start(At(2, 4, 30)) != null && p.End(At(2, 4, 30)) == null && !p.Active(At(2, 4, 31)) && p.End(At(2, 4, 31)) != null && p.Left() == 2);
 p = new();
 Check("a new limit waits for tomorrow", p.Change(5, At(1, 10)) == null && p.Limit == 3 && p.Change(1, At(1, 11)) != null && p.Roll(At(2, 4)) && p.Limit == 5 && p.Change(6, At(2, 5)) != null);
 p = new();
 Check("a day off lasts until 04:00", p.Start(At(1, 10)) == null && p.StartDayOff(At(1, 10, 30), TimeZoneInfo.Utc) == null && p.StartDayOff(At(1, 11), TimeZoneInfo.Utc) != null && p.Active(At(2, 3, 59)) && !p.Active(At(2, 4)));
-Same("five days off a year", Enumerable.Range(2, 5).Select(d => p.StartDayOff(At(d, 10), TimeZoneInfo.Utc) == null), true, true, true, true, false);
+Same("five days off a year", Enumerable.Range(2, 5).Select(d => p.StartDayOff(At(d, 10), TimeZoneInfo.Utc) == null).ToArray(), true, true, true, true, false);
 var newYear = new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero);
 Check("new ones in the new year", p.StartDayOff(newYear, TimeZoneInfo.Utc) != null && p.StartDayOff(newYear.AddHours(1), TimeZoneInfo.Utc) == null);
 p = new();
