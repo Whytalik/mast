@@ -8,7 +8,7 @@ Mast — a macOS self-control tool: 50/10 work/break timer, site blocking via `/
 
 ```
 ./scripts/build.sh       # swift build both binaries into build/, assemble + ad-hoc sign build/Mast.app
-./scripts/test-daemon.sh   # daemon end to end on temporary files, 61 checks, ~40 s
+./scripts/test-daemon.sh   # daemon end to end on temporary files, 63 checks, ~40 s
 ./scripts/test-app.sh      # the real app driven with clicks, 48 checks, ~2 min; covers the screen at times. With names it runs only those: window apps access
 ./scripts/build.sh && build/mast --render build/screens   # every screen as a PNG
 swift test               # MastCore; needs Xcode, not only the Command Line Tools

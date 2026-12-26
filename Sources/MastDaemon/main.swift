@@ -359,7 +359,7 @@ func applyHosts() {
 // MARK: browsers
 // Forced policies for all users. With "Secure DNS" browsers resolve names over HTTPS and ignore /etc/hosts, so it is
 // turned off. A blocklist closes the same sites with every subdomain, which the hosts file cannot do.
-// Only sites closed at all hours go in: a browser may take 15 minutes to notice a change.
+// Only sites closed at all hours go in: a browser that misses the change takes up to 15 minutes to notice it.
 // Firefox reads its policy only when it starts, so there only the adult sites are listed; install.sh turns off its DNS.
 let chromiumBrowsers = ["com.google.Chrome", "com.microsoft.Edge", "com.brave.Browser", "com.vivaldi.Vivaldi",
                         "org.chromium.Chromium", "company.thebrowser.Browser"]
@@ -385,9 +385,33 @@ func applyBrowserPolicies() {
         let k = Process(); k.executableURL = URL(fileURLWithPath: "/usr/bin/killall"); k.arguments = ["cfprefsd"]
         k.standardError = FileHandle.nullDevice; try? k.run(); k.waitUntilExit()
     }
+    if !dry { tellBrowsers(changed) }
     applyFirefox(args.contains("--remove") ? [] : adult.map { "*://*.\($0)/*" })
     let next = Set(args.contains("--remove") ? [] : sites)
     if next != ownSites, !dry { ownSites = next; try? JSONEncoder().encode(next.sorted()).write(to: URL(fileURLWithPath: ownSitesPath), options: .atomic) }
+}
+
+/// Chromium watches only the policy file of the user and reads the shared one every 15 minutes. So an empty file of
+/// each user is written anew after a change, and the browser reads everything within seconds.
+func tellBrowsers(_ changed: [String]) {
+    let fm = FileManager.default, remove = args.contains("--remove")
+    var users: [String] = []
+    setpwent()
+    while let u = getpwent()?.pointee { if u.pw_uid >= 500, String(cString: u.pw_dir).hasPrefix("/Users/") { users.append(String(cString: u.pw_name)) } }
+    endpwent()
+    for folder in Set(users).map({ policyDir + "/" + $0 }) {
+        for id in remove ? chromiumBrowsers : changed {
+            let path = folder + "/" + id + ".plist"
+            // a file with rules in it belongs to an administrator: only its date changes
+            if let d = NSDictionary(contentsOfFile: path), d.count > 0 { utimes(path, nil); continue }
+            if remove { try? fm.removeItem(atPath: path); continue }
+            try? fm.createDirectory(atPath: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+            guard let empty = try? PropertyListSerialization.data(fromPropertyList: [String: Any](), format: .xml, options: 0) else { continue }
+            try? empty.write(to: URL(fileURLWithPath: path), options: .atomic)
+            try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
+        }
+        if remove { rmdir(folder) }
+    }
 }
 
 func applyFirefox(_ patterns: [String]) {

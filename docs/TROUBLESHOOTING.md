@@ -27,7 +27,7 @@ Also Mast. With Private Relay on, Safari would go around the blocks. This follow
 
 ## A site stays closed after "Unblock"
 
-Chrome and its relatives may take up to 15 minutes to notice. Quit and reopen the browser; Firefox always needs that for adult sites.
+Give Chrome and its relatives ten seconds, then reload the page. If they missed the change, they notice within 15 minutes, or at once after you quit and reopen them. Firefox always needs that for adult sites.
 
 ## The icon is not in the menu bar
 

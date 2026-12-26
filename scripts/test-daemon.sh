@@ -43,10 +43,12 @@ hosts() { new hosts; "$D" --once "${A[@]}" >/dev/null 2>&1
   ok "browsers: 6 policies" '[ $(grep -l DnsOverHttpsMode pol/*.plist | wc -l) -eq 6 ]'
   ok "browsers: sites closed at all hours" 'pol com.google.Chrome URLBlocklist | grep -q "\"instagram.com\"" && pol com.google.Chrome URLBlocklist | grep -q "\"pornhub.com\""'
   ok "browsers: no sites with open hours" '! pol com.google.Chrome URLBlocklist | grep -q "\"youtube.com\""'
+  MINE="pol/$(id -un)/com.google.Chrome.plist"; ok "browsers: told at once through the file of the user" '[ -e "$MINE" ]'; touch -t 202001010000 "$MINE"
   ok "Firefox: adult sites" 'pol org.mozilla.firefox WebsiteFilter | grep -q "pornhub.com"'
   plutil -insert URLBlocklist.0 -string admin.example pol/com.google.Chrome.plist; python3 -c "
 import json; c=json.load(open('d/blocks.json')); c['adult']=False; [g.update(enabled=False) for g in c['groups']]; json.dump(c,open('d/blocks.json','w'))"
   cp d/blocks.json open.json; "$D" --once "${A[@]}" >/dev/null 2>&1; ok "browsers: only our sites are taken out" '[ "$(pol com.google.Chrome URLBlocklist)" = "[\"admin.example\"]" ]'
+  ok "browsers: told again after a change" '[ -n "$(find "$MINE" -newermt 2025-01-01)" ]'
   python3 -c "
 import json; c=json.load(open('d/blocks.json')); c['adult']=True; [g.update(enabled=True) for g in c['groups']]; json.dump(c,open('d/blocks.json','w'))"
   plutil -remove URLBlocklist pol/com.google.Chrome.plist
@@ -126,4 +128,4 @@ pauses() { new pauses; start; W=$!; sleep 1; ask '{"id":"1","op":"setPin","new":
   ask '{"id":"13","op":"dayOff","pin":"1234"}'; ok "pauses: five days off a year" 'grep -q "No days off left" res'; }
 
 for s in fresh hosts pin junk nightboot nightlate group guard off early pauses; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
-wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 61 ]
+wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 63 ]

@@ -8,6 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 - **Block again** closes everything before the hour is over, without the PIN.
 - **Day off** opens everything until 04:00, for holidays. There are five a year.
 - An unblock no longer starts the work time from the beginning, so breaks come even on a day with several unblocks.
+- Chrome, Edge, Brave, Vivaldi and Arc open and close sites within seconds after a change. Before, they could take 15 minutes.
 - No hint about a break while it waits for a call. A pause of a few seconds in the sound no longer counts as the end of the call, and a hint after a call names the time that is really left.
 
 ## 1.2.0 (2026-12-23)
