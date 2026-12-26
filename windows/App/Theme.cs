@@ -172,20 +172,20 @@ static class Controls
         return (Control)b;
     })]);
 
-    public static Control Stepper(string label, int value, int low, int high, int step, Action<int> set)
+    public static Control Stepper(string label, int value, int low, int high, int step, Action<int> set, string unit = "minutes")
     {
         var figure = Ui.Figure($"{value}", 32).With(f => f.HorizontalAlignment = HorizontalAlignment.Center);
         InkButton less = null!, more = null!;
         void Show()
         {
             figure.Text = $"{value}"; less.IsEnabled = value > low; more.IsEnabled = value < high;
-            less.Called($"{label}, less than {value} minutes"); more.Called($"{label}, more than {value} minutes");
+            less.Called($"{label}, less than {value} {unit}"); more.Called($"{label}, more than {value} {unit}");
         }
         void Move(int d) { value = Math.Clamp(d > 0 ? (value / step + 1) * step : ((value + step - 1) / step - 1) * step, low, high); Show(); set(value); }
         less = new(Ui.Icon(Glyph.Minus, 12, Ink.Text), () => Move(-1)) { Name = label + " less" }; more = new(Ui.Icon(Glyph.Plus, 12, Ink.Text), () => Move(1)) { Name = label + " more" };
         less.VerticalAlignment = more.VerticalAlignment = VerticalAlignment.Center;
         Show();
-        return Ui.Column(8, Ui.Soft(label), Ui.Row(8, less, Ui.Column(0, figure, Ui.Soft("minutes", 11).With(t => t.HorizontalAlignment = HorizontalAlignment.Center)).With(p => p.Width = 64), more));
+        return Ui.Column(8, Ui.Soft(label), Ui.Row(8, less, Ui.Column(0, figure, Ui.Soft(unit, 11).With(t => t.HorizontalAlignment = HorizontalAlignment.Center)).With(p => p.Width = 64), more));
     }
 
     public static TextBox Field(string prompt, string text = "") => new TextBox

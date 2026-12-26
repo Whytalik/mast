@@ -40,6 +40,9 @@ MainWindow Main(Action<Model> change) { var m = Sample(); change(m); var b = new
 Shoot("overview", Main(m => { }));
 Shoot("blocks", Main(m => m.Tab = "Blocks"));
 var open = Main(m => m.Tab = "Blocks"); open.Expand(0); Shoot("group", open);
+Shoot("off", Main(m => m.OffUntil = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 3000));
+Shoot("day-off", Main(m => m.Sheet = Sheet.DayOff));
+Shoot("limit", Main(m => { m.Tab = "Settings"; m.NextLimit = 5; m.UnblocksLeft = 0; }));
 Shoot("settings", Main(m => m.Tab = "Settings"));
 Shoot("locked", Main(m => { m.Tab = "Blocks"; m.SessionPin = null; }));
 Shoot("changed", Main(m => { m.Tab = "Settings"; m.Draft.Work = 45; }));

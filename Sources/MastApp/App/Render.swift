@@ -40,6 +40,11 @@ import SwiftUI
     off.events = boardEvents(sample, now: noon, due: noon.addingTimeInterval(6600), offUntil: off.offUntil)
     off.clock.time = "14:59"; off.clock.caption = "is when limits are back"; off.clock.progress = 0
     shot("off", size, MainView(model: off))
+    shot("menu-off", NSSize(width: 332, height: 440), MenuPanelView(model: off, takeBreak: {}, open: {}))
+    let spent = model(.overview); spent.unblocksLeft = 0; spent.daysOffLeft = 0; spent.clock.call = "On a call in Google Chrome"
+    shot("spent-small", NSSize(width: 860, height: 600), MainView(model: spent))
+    let holiday = model(.overview); holiday.sheet = .dayOff
+    shot("day-off", size, MainView(model: holiday))
     shot("menu-call", NSSize(width: 332, height: 440), MenuPanelView(model: talk, takeBreak: {}, open: {}))
     shot("sites", NSSize(width: 700, height: 760), HStack { SitesView(model: model(.sites), open: [0]).frame(width: 612) }.padding(.vertical, 24).frame(maxWidth: .infinity).background(Ink.ground))
     shot("night", size, MainView(model: model(.night)))
@@ -62,6 +67,8 @@ import SwiftUI
     let n = OverlayClock(); n.time = "1:00"
     shot("night-ticket", NSSize(width: 360, height: 130), NightTicket(clock: n, to: "06:00", left: 2, postpone: {}))
     shot("support", NSSize(width: 420, height: 160), SupportTicket(breaks: 48, close: {}, never: {}))
+    let later = model(.settings); later.nextLimit = 5
+    shot("settings-limit", NSSize(width: 960, height: 1100), MainView(model: later))
     shot("settings-end", NSSize(width: 960, height: 1100), MainView(model: model(.settings)))
     shot("hint", NSSize(width: 420, height: 90), Hint(text: "Break in 5 min"))
     shot("menu", NSSize(width: 332, height: 380), MenuPanelView(model: model(.overview), takeBreak: {}, open: {}))

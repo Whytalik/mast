@@ -23,6 +23,7 @@ sealed class MainWindow : Window
     string shownTab = "";
     bool closeAsked, someoneElse, keepText = true;
     int Step;
+    int? picked;
     public void Go(int step) { Step = step; Draw(); }
     public void Expand(int group) { open.Add(model.Draft.Groups[group]); Draw(); }
 
@@ -123,11 +124,16 @@ sealed class MainWindow : Window
     {
         const double tear = 78;
         static Control Fact(string icon, string name, string value) => Ui.Ends(Ui.Row(9, Ui.Icon(icon, 12).With(i => i.Width = 16), Ui.Soft(name)), Ui.Text(value));
-        var off = model.OffUntil;
-        var disable = new InkButton(off is { } u ? "Blocking off until " + Ui.At(u) : "Disable blocking (1 h)", () => { if (model.Locked) { model.Sheet = Sheet.Disable; Draw(); } else _ = model.Disable(); }) { Name = "disable", HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = off == null && !model.Busy };
+        // "Block again" lies where "Day off" was, which only asks: a double click never spends an unblock
+        InkButton Wide(string name, string text, Action click, bool on = true) => new(text, click) { Name = name, HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = on && !model.Busy };
+        var pause = model.OffUntil != null
+            ? Ui.Column(8, Wide("enable", "Block again", () => _ = model.BlockAgain()))
+            : Ui.Column(8, Wide("disable", model.UnblocksLeft > 0 ? $"Unblock 1 h ({model.UnblocksLeft} left)" : "No unblocks left",
+                    () => { if (model.Locked) Show(Sheet.Disable); else _ = model.Disable(); }, model.UnblocksLeft > 0),
+                Wide("day off", $"Day off ({model.DaysOffLeft} left)", () => Show(Sheet.DayOff), model.DaysOffLeft > 0));
         var top = Ui.Column(0, time.With(t => t.LineHeight = 84), caption, new Border { Height = 3, CornerRadius = new(1.5), Background = Ink.Line, Child = progress, Margin = new(0, 14, 0, 0) }, callRow);
         var facts = Ui.Column(8, Fact(Glyph.Timer, "Work", $"{model.Saved.Work} min"), Fact(Glyph.Cup, "Break", $"{model.Saved.Rest} min"),
-            Fact(Glyph.Check, "Breaks today", $"{model.State.Today}"), Fact(Glyph.Lock, "PIN", model.PinSet ? "On" : "Off"), disable.With(d => d.Margin = new(0, 6, 0, 0)));
+            Fact(Glyph.Check, "Breaks today", $"{model.State.Today}"), Fact(Glyph.Lock, "PIN", model.PinSet ? "On" : "Off"), pause.With(d => d.Margin = new(0, 6, 0, 0)));
         var stub = new Panel { Height = tear, Children = { Pass.Tear(false), new InkButton("Take a break now", breaks.Take) { Name = "break", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center } } };
         var inside = new DockPanel { Margin = new(20, 14, 20, 0) };
         DockPanel.SetDock(top, Dock.Top); DockPanel.SetDock(stub, Dock.Bottom); DockPanel.SetDock(facts, Dock.Bottom);
@@ -291,6 +297,18 @@ sealed class MainWindow : Window
             Ui.Soft("No breaks, and groups marked “Open during free time” are open.") }.OfType<Control>()];
     }
 
+    Control Unblocks()
+    {
+        var value = picked ?? model.NextLimit ?? model.UnblockLimit;
+        var change = model.NextLimit != null ? null : new InkButton("Change from 04:00", async () => { await model.SetLimit(value); picked = null; Draw(); })
+            { Name = "change limit", VerticalAlignment = VerticalAlignment.Center, IsEnabled = value != model.UnblockLimit && !model.Busy };
+        var card = Ui.Card(Ui.Heading("Unblocks", model.NextLimit is { } next ? $"{model.UnblockLimit} until 04:00, then {next}. It can be changed again after that."
+                : "How often a day everything may be opened for an hour. A change counts from the next 04:00, and only one a day is possible."),
+            Ui.Row(22, Controls.Stepper("Unblocks", value, 0, Pauses.Most, 1, v => { picked = v; Draw(); }, "a day"), change));
+        card.IsEnabled = !model.Locked && model.NextLimit == null;
+        return card;
+    }
+
     Control Settings()
     {
         var c = model.Draft;
@@ -301,7 +319,7 @@ sealed class MainWindow : Window
             : model.PinSet && model.Guarded ? "Limits change only with the PIN. A forgotten PIN is reset by an administrator, so the person you limit needs a standard account."
             : model.PinSet ? "Limits change only with the PIN. A forgotten PIN takes 24 hours to reset." : "Give it to someone you trust, and limits change only when they agree.";
         Control Own(string label, bool on, Action<bool> set) => Controls.Switch(label, on, v => { set(v); s.Save(); });
-        return Ui.Column(10, [.. Notes(), limits,
+        return Ui.Column(10, [.. Notes(), limits, Unblocks(),
             Ui.Card(Ui.Heading("PIN", note), Ui.Row(8,
                     model.ResetAt == null ? null : new InkButton("Cancel the reset", () => _ = model.CancelReset()),
                     new InkButton(model.PinSet ? "Change PIN" : "Set a PIN", () => Show(Sheet.Create)) { Name = "pin", IsEnabled = !model.Locked },

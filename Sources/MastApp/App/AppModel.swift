@@ -17,7 +17,7 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
 }
 
 @MainActor final class AppModel: ObservableObject {
-    enum PinSheet { case enter, disable, create, remove }
+    enum PinSheet { case enter, disable, dayOff, create, remove }
 
     let clock = PassClock()
     @Published var saved = MastConfig(setupDone: false)
@@ -27,6 +27,10 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     @Published var guarded = false
     @Published var serviceDown = false
     @Published var offUntil: Date?
+    @Published var unblocksLeft = 3
+    @Published var unblockLimit = 3
+    @Published var nextLimit: Int?
+    @Published var daysOffLeft = Pauses.daysOffAYear
     @Published var pinExpected = UserDefaults.standard.bool(forKey: "pinExpected") { didSet { UserDefaults.standard.set(pinExpected, forKey: "pinExpected") } }
     @Published var sessionPin: String?
     @Published var sheet: PinSheet?
@@ -75,12 +79,22 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
         guard await run("check", ["pin": pin]) else { return false }
         sessionPin = pin; return true
     }
-    func disableBlocking(_ pin: String? = nil) async -> Bool {
-        guard await run("disable", ["pin": pin ?? sessionPin ?? ""]) else { return false }
+    private func pause(_ op: String, _ body: [String: Any] = [:]) async -> Bool {
+        guard await run(op, body) else { return false }
         showOff(readObject(Paths.night))
         return true
     }
+    func disableBlocking(_ pin: String? = nil) async -> Bool { await pause("disable", ["pin": pin ?? sessionPin ?? ""]) }
+    func startDayOff(_ pin: String? = nil) async -> Bool { await pause("dayOff", ["pin": pin ?? sessionPin ?? ""]) }
+    func blockAgain() async { _ = await pause("enable") }
+    func setLimit(_ n: Int) async { _ = await pause("setLimit", ["pin": sessionPin ?? "", "value": n]) }
     func showOff(_ night: [String: Any]) {
+        if let left = night["unblocksLeft"] as? Int, let limit = night["unblockLimit"] as? Int, let days = night["daysOffLeft"] as? Int {
+            if unblocksLeft != left { unblocksLeft = left }
+            if unblockLimit != limit { unblockLimit = limit }
+            if daysOffLeft != days { daysOffLeft = days }
+            if nextLimit != night["nextLimit"] as? Int { nextLimit = night["nextLimit"] as? Int }
+        }
         let off = (night["offUntil"] as? Double).map { Date(timeIntervalSince1970: $0) }
         guard offUntil != off else { return }
         log(off.map { "blocking off until " + hhmm($0) } ?? "blocking is back")

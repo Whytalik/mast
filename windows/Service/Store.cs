@@ -52,7 +52,21 @@ sealed class Store(string folder)
     }
 
     public Pin? Pin { get => Load<Pin>("pin.json"); set => Save("pin.json", value); }
-    public long OffUntil { get => long.TryParse(Text("off.txt"), out var t) ? t : 0; set => Write("off.txt", value.ToString()); }
+    public Pauses Pauses
+    {
+        get
+        {
+            // A file held by another program must not look like a new one: that would give back everything used.
+            for (var i = 0; i < 50 && File.Exists(At("off.json")); i++)
+            {
+                try { return JsonSerializer.Deserialize<Pauses>(File.ReadAllText(At("off.json"))) ?? new(); }
+                catch (JsonException) { return new(); }
+                catch (IOException) { Thread.Sleep(100); }
+            }
+            return new();
+        }
+        set => Save("off.json", value);
+    }
     public List<string> DnsKeys { get => Load<List<string>>("dns-keys.json") ?? []; set => Save("dns-keys.json", value); }
 
     public void Log(string line)

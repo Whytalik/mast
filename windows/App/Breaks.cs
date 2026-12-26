@@ -43,7 +43,7 @@ sealed class Breaks
     public void Sample(double left) { due = Now + left; Show(Now, At(Now), false, true); }
 
     public List<BoardEvent> Events() => Board.Events(C, DateTimeOffset.Now,
-        breakEnd != null ? null : model.OffUntil is { } off ? At(off + Work) : C.BreaksRun(DateTimeOffset.Now) ? At(due) : null, model.OffUntil is { } o ? At(o) : null);
+        breakEnd != null ? null : model.OffUntil is { } off ? At(off + due - Now) : C.BreaksRun(DateTimeOffset.Now) ? At(due) : null, model.OffUntil is { } o ? At(o) : null);
 
     public void Take() { if (breakEnd == null) Begin(Rest); }
     public void Try() { if (breakEnd == null) { demo = true; Begin(15); } }
@@ -65,12 +65,14 @@ sealed class Breaks
         if (!C.SetupDone) { Show(now, local, false, false); return; }
         if (!loaded) { loaded = true; lastTick = now; Load(now); }
         if (ticks++ % 3 == 0) Look();
-        var slept = now - lastTick >= Away;
+        var passed = now - lastTick;
+        var slept = passed >= Away;
         lastTick = now;
         if (waitingCall && !Call && breakEnd == null && now >= due) { due = now + 60; warned = true; Hint.Say("Break in 1 min"); }
         waitingCall = false;
         var free = C.IsFree(local);
-        var runs = C.BreaksRun(local) && model.OffUntil == null;
+        var planned = C.BreaksRun(local);
+        var runs = planned && model.OffUntil == null;
         if (breakEnd is { } end)
         {
             if (now >= end)
@@ -83,7 +85,9 @@ sealed class Breaks
         else
         {
             // Someone who watches a video does not touch the keyboard but is there.
-            if (!runs || slept || (Sensors.Idle() >= Away && !playing && !Call)) { due = now + Work; postponed = 0; }
+            if (!planned || slept || (Sensors.Idle() >= Away && !playing && !Call)) { due = now + Work; postponed = 0; }
+            // Unblocked: the countdown stands still, or an unblock would put off every break.
+            else if (!runs) { due = Math.Max(due + passed, now + 60); warned = false; }
             else
             {
                 due = Math.Min(due, now + Work);

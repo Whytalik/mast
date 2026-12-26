@@ -4,7 +4,7 @@ A test version. It does what Mast on a Mac does, except for apps and night time,
 
 - **Breaks:** 50 minutes of work, 10 of rest, on every display. A break waits until your call is over and can be postponed twice.
 - **Blocked sites:** groups with their own days and hours, free time, and a list of adult sites you can add to.
-- **A PIN** for the settings, and "Disable blocking" for an hour.
+- **A PIN** for the settings, "Unblock" for an hour, three times a day, and five days off a year.
 
 It needs Windows 10 (2004 or later) or Windows 11, 64-bit, and an administrator password for the installation.
 

@@ -20,6 +20,7 @@ struct SettingsView: View {
                     Panel { FreeTimeControls(config: $model.draft) }
                 }
                 .disabled(model.locked)
+                Panel { LimitControls(model: model) }.disabled(model.locked)
                 Panel {
                     Heading("PIN", pinNote)
                     HStack(spacing: Space.s) {
@@ -59,6 +60,24 @@ struct SettingsView: View {
         if model.pinSet && model.guarded { return "Limits change only with the PIN. A forgotten PIN is reset with an administrator password, so the person you limit needs a standard account." }
         return model.pinSet ? "Limits change only with the PIN. A forgotten PIN takes 24 hours to reset."
                             : "Give it to someone you trust, and limits change only when they agree."
+    }
+}
+
+struct LimitControls: View {
+    @ObservedObject var model: AppModel
+    @State private var picked: Int?
+    private var value: Int { picked ?? model.nextLimit ?? model.unblockLimit }
+    var body: some View {
+        Heading("Unblocks", model.nextLimit.map { "\(model.unblockLimit) until 04:00, then \($0). It can be changed again after that." }
+                ?? "How often a day everything may be opened for an hour. A change counts from the next 04:00, and only one a day is possible.")
+        HStack(spacing: Space.l) {
+            Stepper2(label: "Unblocks", unit: "a day", value: Binding(get: { value }, set: { picked = $0 }), range: Pauses.limits, step: 1)
+            if model.nextLimit == nil {
+                Button("Change from 04:00") { Task { await model.setLimit(value); picked = nil } }
+                    .buttonStyle(PlainButton()).disabled(value == model.unblockLimit || model.busy)
+            }
+        }
+        .disabled(model.nextLimit != nil)
     }
 }
 

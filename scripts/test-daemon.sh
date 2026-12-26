@@ -106,5 +106,24 @@ P
   sleep 11; ok "off: sites close again, app gets its grace" 'grep -q "0.0.0.0 instagram.com" hosts && awake $P'
   sleep 8; ok "off: then asleep" 'asleep $P'; ask '{"id":"5","op":"disable","pin":"1234"}'; sleep 1.5; ok "off: works again afterwards" 'grep -q "\"ok\" : true" res && awake $P'; }
 
-for s in fresh hosts pin junk nightboot nightlate group guard off; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
-wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 50 ]
+pub() { python3 -c "import json,sys;n=json.load(open('d/night.json'));print(*(n.get(k) for k in sys.argv[1:]))" "$@"; }
+early() { new early; bundle Early.app test.mast.Early; run Early.app; night 1 test.mast.Early; mv d/blocks.json.new d/blocks.json; start; sleep 1
+  ask '{"id":"1","op":"setPin","new":"1234"}'; ask '{"id":"2","op":"disable","pin":"1234"}'; sleep 6
+  ok "pauses: open, two left" 'cmp -s hosts hosts0 && awake $P && [ "$(pub unblocksLeft unblockLimit)" = "2 3" ]'
+  ask '{"id":"3","op":"enable"}'; sleep 0.7; ok "pauses: blocked again without the PIN, app gets its grace" 'grep -q "0.0.0.0 instagram.com" hosts && awake $P && [ "$(pub offUntil unblocksLeft)" = "None 2" ]'
+  sleep 8; ok "pauses: then asleep, also at night" 'asleep $P'; }
+pauses() { new pauses; start; W=$!; sleep 1; ask '{"id":"1","op":"setPin","new":"1234"}'
+  for i in 3 4 5; do ask "{\"id\":\"$i\",\"op\":\"disable\",\"pin\":\"1234\"}"; ask '{"id":"x","op":"enable"}'; done
+  kill $W; sleep 1.2; start; W=$!; sleep 1.2; ask '{"id":"6","op":"disable","pin":"1234"}'; ok "pauses: a fourth is refused, also after a restart" 'grep -q "No unblocks left" res && grep -q "0.0.0.0 instagram.com" hosts'
+  ask '{"id":"7","op":"setLimit","pin":"0000","value":5}'; ok "pauses: the limit needs the PIN" 'grep -q "Wrong PIN" res'
+  ask '{"id":"8","op":"setLimit","pin":"1234","value":5}'; ok "pauses: a new limit waits for tomorrow" 'grep -q "\"ok\" : true" res && [ "$(pub unblockLimit nextLimit unblocksLeft)" = "3 5 0" ]'
+  ask '{"id":"9","op":"setLimit","pin":"1234","value":4}'; ok "pauses: one change a day" 'grep -q "changed today" res'
+  ask '{"id":"10","op":"dayOff","pin":"0000"}'; ok "pauses: a day off needs the PIN" 'grep -q "Wrong PIN" res && [ "$(pub daysOffLeft)" = 5 ]'
+  ask '{"id":"11","op":"dayOff","pin":"1234"}'; sleep 0.7; ok "pauses: a day off opens everything" 'cmp -s hosts hosts0 && [ "$(pub dayOff daysOffLeft)" = "True 4" ]'
+  ask '{"id":"12","op":"enable"}'; kill $W; sleep 1.2
+  python3 -c "import json;p=json.load(open('d/off.json'));p['day']=p['day'][:8]+'00';p['daysOff']=5;json.dump(p,open('d/off.json','w'))"
+  start; sleep 1.5; ok "pauses: the next day has the new limit" '[ "$(pub unblockLimit nextLimit unblocksLeft)" = "5 None 5" ]'
+  ask '{"id":"13","op":"dayOff","pin":"1234"}'; ok "pauses: five days off a year" 'grep -q "No days off left" res'; }
+
+for s in fresh hosts pin junk nightboot nightlate group guard off early pauses; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
+wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 61 ]

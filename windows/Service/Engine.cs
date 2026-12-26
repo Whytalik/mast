@@ -16,7 +16,29 @@ sealed class Engine(Store store, Hosts hosts, Policies policies)
         [.. File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, name)).Select(l => l.Trim()).Where(MastConfig.ValidHost)];
 
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-    bool Off(long now) => store.OffUntil is var t && now < t && t - now <= Hour;
+
+    // Read once and kept here; what could not be written is tried again in the next round.
+    readonly Pauses pauses = store.Pauses;
+    bool unsaved;
+
+    void Keep()
+    {
+        try { store.Pauses = pauses; unsaved = false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (!unsaved) store.Log("off.json: " + e.Message); unsaved = true; }
+    }
+
+    Pauses Rolled()
+    {
+        if (pauses.Roll(DateTimeOffset.Now) || unsaved) Keep();
+        return pauses;
+    }
+
+    string? Pause(Func<Pauses, string?> change)
+    {
+        var error = change(Rolled());
+        if (error == null) Keep();
+        return error;
+    }
 
     public JsonObject Answer(JsonObject q)
     {
@@ -37,10 +59,12 @@ sealed class Engine(Store store, Hosts hosts, Policies policies)
     JsonObject State()
     {
         var p = store.Pin;
+        var off = Rolled();
         return new JsonObject
         {
             ["ok"] = true, ["config"] = store.Config.Json(), ["pinSet"] = p != null, ["guarded"] = p?.Guarded ?? false,
-            ["resetAt"] = p?.ResetAt, ["offUntil"] = Off(Now) ? store.OffUntil : null, ["trouble"] = trouble,
+            ["resetAt"] = p?.ResetAt, ["offUntil"] = off.Active(DateTimeOffset.Now) ? off.Until : null, ["trouble"] = trouble,
+            ["unblocksLeft"] = off.Left(), ["unblockLimit"] = off.Limit, ["nextLimit"] = off.NextLimit, ["daysOffLeft"] = off.DaysOffLeft(),
         };
     }
 
@@ -58,11 +82,10 @@ sealed class Engine(Store store, Hosts hosts, Policies policies)
                 if (p != null) { p.ResetAt = null; store.Pin = p; }
                 return null;
             case "check": return Wrong();
-            case "disable":
-                if (Off(Now)) return "Blocking is off already.";
-                if (Wrong() is { } e1) return e1;
-                store.OffUntil = Now + Hour;
-                return null;
+            case "disable": return Wrong() ?? Pause(o => o.Start(DateTimeOffset.Now));
+            case "dayOff": return Wrong() ?? Pause(o => o.StartDayOff(DateTimeOffset.Now));
+            case "enable": return Pause(o => o.End(DateTimeOffset.Now));   // stricter, so no PIN
+            case "setLimit": return Wrong() ?? Pause(o => o.Change(q["value"] is JsonValue v && v.TryGetValue<int>(out var n) ? n : -1, DateTimeOffset.Now));
             case "apply":
                 if (Wrong() is { } e2) return e2;
                 if (q["config"] is not JsonObject c) return "Empty settings.";
@@ -107,7 +130,7 @@ sealed class Engine(Store store, Hosts hosts, Policies policies)
         {
             TimeZoneInfo.ClearCachedData();
             if (store.Pin is { ResetAt: { } t } && Now >= t) store.Pin = null;
-            (c, off) = (store.Config, Off(Now));
+            (c, off) = (store.Config, Rolled().Active(DateTimeOffset.Now));
         }
         var closes = c.SetupDone && !off;
         var problems = new List<string>();

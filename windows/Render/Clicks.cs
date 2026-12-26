@@ -77,7 +77,15 @@ static class Clicks
         await Digits("1234");
         Check("the right PIN opens them", await Until(() => !model.Locked && model.Sheet == Sheet.None && Find("add group") is { IsEffectivelyEnabled: true }));
         await Click("disable");
-        Check("blocking is off for an hour", await Until(() => model.OffUntil != null && Find("disable") is { IsEffectivelyEnabled: false }));
+        Check("everything is open for an hour", await Until(() => model.OffUntil != null && model.UnblocksLeft == 2 && Find("enable") is { IsEffectivelyEnabled: true }));
+        await Click("enable");
+        Check("blocked again", await Until(() => model.OffUntil == null && model.UnblocksLeft == 2 && Find("day off") is { IsEffectivelyEnabled: true }));
+        await Click("tab Settings"); await Click("Unblocks more"); await Click("change limit");
+        Check("a new limit waits for the next day", await Until(() => model.NextLimit == 4 && model.UnblockLimit == 3));
+        await Click("day off");
+        Check("a day off asks first", model.Sheet == Sheet.DayOff && model.OffUntil == null);
+        await Click("start day off");
+        Check("a day off", await Until(() => model.OffUntil != null && model.DaysOffLeft == 4 && model.Sheet == Sheet.None));
         Console.WriteLine($"{failed} failed");
         return failed;
     }

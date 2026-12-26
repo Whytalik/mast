@@ -4,7 +4,7 @@ using Mast.Core;
 
 namespace Mast.App;
 
-enum Sheet { None, Enter, Disable, Create, Remove }
+enum Sheet { None, Enter, Disable, DayOff, Create, Remove }
 
 /// What the window shows, and every request to the service.
 sealed class Model
@@ -12,6 +12,8 @@ sealed class Model
     public MastConfig Saved = new() { SetupDone = false }, Draft = new() { SetupDone = false };
     public bool PinSet, Guarded, Down, Busy;
     public long? ResetAt, OffUntil;
+    public int UnblocksLeft = 3, UnblockLimit = 3, DaysOffLeft = Pauses.DaysOffAYear;
+    public int? NextLimit;
     public string? SessionPin, Error, Trouble;
     public Sheet Sheet;
     public string Tab = "Overview";
@@ -40,6 +42,7 @@ sealed class Model
 
     public void Take(JsonObject s)
     {
+        var pauses = (UnblocksLeft, UnblockLimit, NextLimit, DaysOffLeft);
         var was = (Saved.Encoded(), PinSet, Guarded, ResetAt, OffUntil, Down, Trouble);
         if (s["config"] is JsonObject o && MastConfig.From(o) is var c && !c.Same(Saved))
         {
@@ -48,9 +51,10 @@ sealed class Model
             if (!edited) Draft = c.Copy();
         }
         (PinSet, Guarded, ResetAt, OffUntil, Down) = ((bool)s["pinSet"]!, (bool)s["guarded"]!, (long?)s["resetAt"], (long?)s["offUntil"], false);
+        (UnblocksLeft, UnblockLimit, NextLimit, DaysOffLeft) = ((int?)s["unblocksLeft"] ?? 3, (int?)s["unblockLimit"] ?? 3, (int?)s["nextLimit"], (int?)s["daysOffLeft"] ?? Pauses.DaysOffAYear);
         Trouble = (string?)s["trouble"] is { Length: > 0 } t ? t : null;
         if (!PinSet) SessionPin = null;
-        if (was != (Saved.Encoded(), PinSet, Guarded, ResetAt, OffUntil, Down, Trouble)) Touch();
+        if (was != (Saved.Encoded(), PinSet, Guarded, ResetAt, OffUntil, Down, Trouble) || pauses != (UnblocksLeft, UnblockLimit, NextLimit, DaysOffLeft)) Touch();
     }
 
     async Task<bool> Run(string op, JsonObject? body = null)
@@ -84,6 +88,10 @@ sealed class Model
     }
 
     public Task<bool> Disable(string? pin = null) => Run("disable", pin == null ? null : new() { ["pin"] = pin });
+
+    public Task<bool> StartDayOff(string? pin = null) => Run("dayOff", pin == null ? null : new() { ["pin"] = pin });
+    public Task<bool> BlockAgain() => Run("enable");
+    public Task<bool> SetLimit(int n) => Run("setLimit", new() { ["value"] = n });
 
     public async Task<bool> SetPin(string pin)
     {

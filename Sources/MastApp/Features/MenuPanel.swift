@@ -24,6 +24,10 @@ struct MenuPanelView: View {
                     }
                 }
                 .padding(.top, 18)
+                if model.offUntil != nil {
+                    Button { Task { await model.blockAgain() } } label: { Text("Block again").frame(maxWidth: .infinity) }
+                        .buttonStyle(PlainButton()).disabled(model.busy).padding(.top, 12)
+                }
                 HStack(spacing: Space.s) {
                     Button(action: takeBreak) { Text("Take a break").lineLimit(1).frame(maxWidth: .infinity) }
                     Button(action: open) { Text("Open Mast").lineLimit(1).frame(maxWidth: .infinity) }

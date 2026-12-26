@@ -1,3 +1,4 @@
+import MastCore
 import SwiftUI
 
 struct PinSheet: View {
@@ -9,13 +10,14 @@ struct PinSheet: View {
     @FocusState private var focused: Bool
 
     private var title: String {
-        switch mode { case .enter, .disable: "Enter the PIN"; case .remove: "Remove the PIN?"; case .create: first == nil ? "New PIN" : "Repeat the PIN" }
+        switch mode { case .enter, .disable: "Enter the PIN"; case .dayOff: asks ? "Enter the PIN" : "Take a day off?"; case .remove: "Remove the PIN?"; case .create: first == nil ? "New PIN" : "Repeat the PIN" }
     }
-    private var asks: Bool { mode == .enter || mode == .disable }
+    private var asks: Bool { mode == .enter || mode == .disable || (mode == .dayOff && model.locked) }
     private var hint: String {
         switch mode {
         case .enter: model.resetAt == nil ? "Settings stay open until you close the window." : "A reset is on its way. The PIN still works."
-        case .disable: "Everything opens for an hour, and no breaks come."
+        case .disable: "Everything opens for an hour, and no breaks come. \(model.unblocksLeft) left today."
+        case .dayOff: (Calendar.current.component(.hour, from: Date()) < Pauses.newDay ? "It would end at 04:00 this morning already." : "Everything is open until 04:00, and no breaks come.") + " \(model.daysOffLeft) left this year."
         case .remove: "Anyone at this Mac will be able to change the limits."
         case .create: "4 to 8 digits."
         }
@@ -30,6 +32,9 @@ struct PinSheet: View {
                     .multilineTextAlignment(.center).frame(minHeight: 40)
                 if mode == .remove {
                     Button("Remove PIN") { Task { await model.removePin(); model.sheet = nil } }.buttonStyle(PlainButton(role: .main))
+                } else if mode == .dayOff && !asks {
+                    Button("Start the day off") { Task { if await model.startDayOff() { model.sheet = nil } else { note = model.error; model.error = nil } } }
+                        .buttonStyle(PlainButton(role: .main)).disabled(model.busy)
                 } else {
                     HStack(spacing: 10) {
                         ForEach(0..<8, id: \.self) { i in
@@ -73,15 +78,23 @@ struct PinSheet: View {
         .accessibilityLabel(k == "⌫" ? "Delete" : k)
     }
 
+    private func answer(_ pin: String) async -> Bool {
+        switch mode {
+        case .disable: await model.disableBlocking(pin)
+        case .dayOff: await model.startDayOff(pin)
+        default: await model.unlock(pin)
+        }
+    }
+
     private func press(_ k: String) {
-        guard mode != .remove, !model.busy else { return }
+        guard asks || mode == .create, !model.busy else { return }
         if k == "⌫" { if !digits.isEmpty { digits.removeLast() }; return }
         if k != "OK" { if digits.count < 8 { digits += k; note = nil }; return }
         guard digits.count >= 4 else { return }
         let entered = digits; digits = ""
         Task {
             if asks {
-                if await mode == .enter ? model.unlock(entered) : model.disableBlocking(entered) { model.sheet = nil } else { note = model.error; model.error = nil }
+                if await answer(entered) { model.sheet = nil } else { note = model.error; model.error = nil }
             } else if first == nil { first = entered }
             else if first != entered { first = nil; note = "The PINs did not match. Start again." }
             else if await model.setPin(entered) { model.sheet = nil } else { first = nil; note = model.error; model.error = nil }

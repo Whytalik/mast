@@ -197,7 +197,7 @@ let openRequest = Notification.Name("app.mast.open")
         }
         ticks += 1
         if !active { active = true; reload() }
-        let slept = now.timeIntervalSince(lastTick) >= awayLimit
+        let passed = now.timeIntervalSince(lastTick), slept = passed >= awayLimit
         lastTick = now
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
         if waitingCall && !inCall && breakEnd == nil && now >= due { due = now.addingTimeInterval(60); warned = true; showToast("Break in 1 min") }
@@ -208,7 +208,7 @@ let openRequest = Notification.Name("app.mast.open")
         model.showOff(ns)
         let night = ns["active"] as? Bool ?? false
         let free = config.setupDone && config.isFree(now)
-        let runs = config.breaksRun(at: now) && !night && model.offUntil == nil
+        let planned = config.breaksRun(at: now) && !night, runs = planned && model.offUntil == nil
         if let end = breakEnd {
             if now >= end {
                 let real = !demo
@@ -217,7 +217,7 @@ let openRequest = Notification.Name("app.mast.open")
                 if real { askForSupport(now) }
             }
         } else {
-            if !runs {
+            if !planned {
                 due = now.addingTimeInterval(work)
                 postponed = 0
                 if warned { closeToasts() }
@@ -225,6 +225,9 @@ let openRequest = Notification.Name("app.mast.open")
                 if due.timeIntervalSince(now) < work - 2 { log(slept ? "reset: sleep" : "reset: idle") }
                 due = now.addingTimeInterval(work)
                 postponed = 0
+            } else if !runs {   // unblocked: the countdown stands still, or an unblock would put off every break
+                due = max(due.addingTimeInterval(passed), now.addingTimeInterval(60))
+                if warned { closeToasts(); warned = false }
             } else {
                 due = min(due, now.addingTimeInterval(work))
                 let callWaits = prefs.bool(forKey: "deferCalls") && inCall
@@ -286,7 +289,7 @@ let openRequest = Notification.Name("app.mast.open")
         let minute = Int(now.timeIntervalSince1970 / 60), key = "\(minute) \(runs) \(Int(due.timeIntervalSince1970 / 60)) \(config.hashKey) \(model.offUntil?.timeIntervalSince1970 ?? 0)"
         if key != boardKey {
             boardKey = key
-            let e = boardEvents(config, now: now, due: breakEnd != nil ? nil : model.offUntil?.addingTimeInterval(work) ?? (runs ? due : nil), offUntil: model.offUntil)
+            let e = boardEvents(config, now: now, due: breakEnd != nil ? nil : model.offUntil?.addingTimeInterval(due.timeIntervalSince(now)) ?? (runs ? due : nil), offUntil: model.offUntil)
             if e != model.events { model.events = e }
             let h = (shared.object(forKey: "history") as? [String: Int]) ?? [:]
             if h != model.history { model.history = h }

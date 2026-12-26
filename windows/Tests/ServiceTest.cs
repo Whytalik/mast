@@ -51,10 +51,16 @@ static class ServiceTest
 
             check("blocking off needs the PIN", await Error("disable") != "" && await Error("disable", new() { ["pin"] = "1234" }) == "");
             check("everything opens", await Soon(() => Hosts() == original) && await Soon(() => Blocked(@"Google\Chrome") is ["admin.example"]));
+            check("blocked again without the PIN", await Error("enable") == "" && await Soon(() => Hosts().Contains("youtube.com")) && (int)(await Ask("state"))["unblocksLeft"]! == 2);
+            check("three a day", await Error("disable", new() { ["pin"] = "1234" }) == "" && await Error("enable") == "" && await Error("disable", new() { ["pin"] = "1234" }) == ""
+                && await Error("enable") == "" && (await Error("disable", new() { ["pin"] = "1234" })).StartsWith("No unblocks left", StringComparison.Ordinal));
+            check("a new limit needs the PIN and waits", await Error("setLimit", new() { ["value"] = 5 }) != "" && await Error("setLimit", new() { ["value"] = 5, ["pin"] = "1234" }) == ""
+                && await Ask("state") is var s && (int)s["unblockLimit"]! == 3 && (int)s["nextLimit"]! == 5 && await Error("setLimit", new() { ["value"] = 4, ["pin"] = "1234" }) != "");
+            check("a day off", await Error("dayOff") != "" && await Error("dayOff", new() { ["pin"] = "1234" }) == "" && await Soon(() => Hosts() == original) && (int)(await Ask("state"))["daysOffLeft"]! == 4);
             check("not a second time", await Error("disable", new() { ["pin"] = "1234" }) != "");
 
             service.Kill(); service.WaitForExit();
-            File.Delete(Path.Combine(dir, "data", "off.txt"));
+            File.Delete(Path.Combine(dir, "data", "off.json"));
             File.WriteAllText(Path.Combine(dir, "data", "blocks.json"), "{ broken");
             service = Start();
             check("after a restart with damaged settings the last good ones hold", await Soon(() => Hosts().Contains("youtube.com")) && (bool)(await Ask("state"))["pinSet"]!);

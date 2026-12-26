@@ -31,6 +31,12 @@ extension NightState {
         pausedUntil = until
         graceEnd = until + grace
     }
+
+    public mutating func resume(at now: Double, grace: Double = 60) {
+        guard pausedUntil > now else { return }
+        pausedUntil = now
+        graceEnd = now + grace
+    }
 }
 
 public func nightId(from: String, to: String, now: Date, calendar: Calendar = .current) -> String {

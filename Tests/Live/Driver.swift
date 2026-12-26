@@ -88,11 +88,20 @@ import SwiftUI
 
         app.openWindow(); await nap(0.8)
         guard let o = app.window else { return check("window opens again", false) }
-        await click(o, 150, 501); check("Disable blocking works without a PIN", await until(5) { m.offUntil != nil && !m.busy })
+        await click(o, 150, 463); check("unblocking works without a PIN", await until(5) { m.offUntil != nil && !m.busy && m.unblocksLeft == 2 })
         await nap(1.2); shot(o, "off"); let end = m.offUntil
-        await click(o, 150, 501); await nap(1.5); check("a second click changes nothing", m.offUntil == end && m.error == nil)
+        await click(o, 150, 463); await nap(1.5); check("a second click changes nothing", m.offUntil == end && m.error == nil && m.unblocksLeft == 2)
         app.due = Date(); await nap(2.2)
-        check("no break in the open hour", app.breakEnd == nil && app.due.timeIntervalSinceNow > app.work - 5)
+        check("no break in the open hour", app.breakEnd == nil && app.due > Date())
+        app.due = Date().addingTimeInterval(600); await nap(3.2)
+        check("the countdown stands still meanwhile", abs(app.due.timeIntervalSinceNow - 600) < 2)
+        await click(o, 150, 501); check("Block again closes everything", await until(5) { m.offUntil == nil && !m.busy && m.unblocksLeft == 2 })
+        await nap(1.2); check("and the countdown goes on", app.due.timeIntervalSinceNow < 601 && app.due.timeIntervalSinceNow > 590)
+        await click(o, 150, 501); check("a day off asks first", m.sheet == .dayOff && m.offUntil == nil)
+        await click(o, 480, 341); check("day off until 04:00", await until(5) { m.sheet == nil && m.daysOffLeft == 4 && m.offUntil.map(hhmm) == "04:00" })
+        await click(o, 150, 501); _ = await until(5) { m.offUntil == nil && !m.busy }
+        m.tab = .settings; await nap(0.6); await click(o, 469, 482); await click(o, 590, 482)
+        check("a new limit waits for the next day", await until(5) { m.nextLimit == 4 && m.unblockLimit == 3 }); shot(o, "limit")
     }
 
     func access() async {

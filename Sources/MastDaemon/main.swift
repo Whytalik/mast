@@ -79,11 +79,16 @@ func verify(_ attempt: String) -> String? {
     return fails >= 5 ? "Too many attempts. Locked for 15 min." : "Wrong PIN. Attempts left: \(5 - fails)."
 }
 
-// MARK: blocking turned off for an hour
+// MARK: blocking turned off for an hour or a day
 
 let offPath = dir + "/off.json"
-var offUntil = readJSON(offPath)?["until"] as? Double ?? 0
-func blockingOff(at now: Double) -> Bool { now < offUntil && offUntil - now <= offTime }
+var pauses = FileManager.default.contents(atPath: offPath).flatMap { try? JSONDecoder().decode(Pauses.self, from: $0) } ?? Pauses()
+func blockingOff(at now: Double) -> Bool { pauses.active(at: Date(timeIntervalSince1970: now)) }
+func changePauses(_ change: (inout Pauses) -> String?) -> String? {
+    let before = pauses, error = change(&pauses)
+    if pauses != before, let d = try? JSONEncoder().encode(pauses), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { writeJSON(o, offPath, mode: 0o600) }
+    return error
+}
 
 // The request lies in a folder anyone can write to. Links are not followed, a pipe cannot make us wait,
 // and only a regular file of sensible size is read. Returns nil if there is no request at all.
@@ -126,10 +131,20 @@ func handle(_ req: [String: Any]) {
         publishNight()
         reply(nil)
     case "disable":
-        if blockingOff(at: now) { return reply("Blocking is off already.") }
-        if let e = verify(given) { return reply(e) }
-        offUntil = now + offTime
-        writeJSON(["until": offUntil], offPath, mode: 0o600)
+        if let e = verify(given) ?? changePauses({ $0.start(at: Date(), length: offTime) }) { return reply(e) }
+        publishNight()
+        reply(nil)
+    case "dayOff":
+        if let e = verify(given) ?? changePauses({ $0.startDayOff(at: Date()) }) { return reply(e) }
+        publishNight()
+        reply(nil)
+    case "enable":   // stricter, so no PIN
+        if let e = changePauses({ $0.end(at: Date()) }) { return reply(e) }
+        nightState?.resume(at: now, grace: nightGrace); saveNight()
+        publishNight()
+        reply(nil)
+    case "setLimit":
+        if let e = verify(given) ?? changePauses({ $0.change(limit: req["value"] as? Int ?? -1, at: Date()) }) { return reply(e) }
         publishNight()
         reply(nil)
     case "check":
@@ -211,7 +226,9 @@ func publishNight() {
                "graceEnd": n.graceEnd, "pausedUntil": n.pausedUntil, "id": n.id, "to": cfg.to]
     }
     out["asleep"] = asleepIds.sorted()
-    if blockingOff(at: Date().timeIntervalSince1970) { out["offUntil"] = offUntil }
+    if blockingOff(at: Date().timeIntervalSince1970) { out["offUntil"] = pauses.until; out["dayOff"] = pauses.isDayOff }
+    out["unblocksLeft"] = pauses.left; out["unblockLimit"] = pauses.limit; out["daysOffLeft"] = pauses.daysOffLeft
+    if let n = pauses.nextLimit { out["nextLimit"] = n }
     if refused.at > 0 { out["refused"] = refused.id; out["refusedAt"] = refused.at }
     out["ts"] = Date().timeIntervalSince1970.rounded()
     writeJSON(out, nightPublicPath, mode: 0o644)
@@ -303,7 +320,7 @@ func tickNight() {
         nightState = .begin(id: id, now: now.timeIntervalSince1970, natural: natural, openWork: justEnabled || woken, grace: nightGrace)
         saveNight()
     }
-    if blockingOff(at: now.timeIntervalSince1970), let n = nightState, n.pausedUntil < offUntil { nightState?.rest(until: offUntil, grace: nightGrace); saveNight() }
+    if blockingOff(at: now.timeIntervalSince1970), let n = nightState, n.pausedUntil < pauses.until { nightState?.rest(until: pauses.until, grace: nightGrace); saveNight() }
 }
 
 // MARK: hosts
@@ -469,6 +486,7 @@ while stopping == 0 {
     autoreleasepool {
         var asked = false
         if let r = takeRequest(), !r.isEmpty { handle(r); publishStatus(); asked = true }
+        _ = changePauses { $0.roll(to: Date()); return nil }
         tickNight()
         tickApps()
         publishNight()

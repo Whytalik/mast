@@ -20,7 +20,8 @@ sealed class PinSheet : UserControl
     string digits = "";
     string? first;
 
-    bool Asks => mode is Sheet.Enter or Sheet.Disable;
+    bool Asks => mode is Sheet.Enter or Sheet.Disable || mode == Sheet.DayOff && model.Locked;
+    bool Types => Asks || mode == Sheet.Create;
 
     public PinSheet(Model model)
     {
@@ -31,6 +32,7 @@ sealed class PinSheet : UserControl
         note.TextAlignment = TextAlignment.Center; note.MinHeight = 40;
         AutomationProperties.SetLiveSetting(note, AutomationLiveSetting.Assertive);
         if (mode == Sheet.Remove) all.Children.Add(new InkButton("Remove PIN", async () => { if (await model.RemovePin()) Close(); else Say(model.Error); }, Role.Main));
+        else if (!Types) all.Children.Add(new InkButton("Start the day off", async () => { if (await model.StartDayOff()) Close(); else Say(model.Error); }, Role.Main) { Name = "start day off", IsEnabled = !model.Busy });
         else
         {
             var pad = new Grid { ColumnDefinitions = new("*,*,*"), RowDefinitions = new("Auto,Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
@@ -72,11 +74,12 @@ sealed class PinSheet : UserControl
 
     void Show()
     {
-        title.Text = mode switch { Sheet.Enter or Sheet.Disable => "Enter the PIN", Sheet.Remove => "Remove the PIN?", _ => first == null ? "New PIN" : "Repeat the PIN" };
+        title.Text = mode switch { Sheet.Enter or Sheet.Disable => "Enter the PIN", Sheet.DayOff => Asks ? "Enter the PIN" : "Take a day off?", Sheet.Remove => "Remove the PIN?", _ => first == null ? "New PIN" : "Repeat the PIN" };
         var hint = mode switch
         {
             Sheet.Enter => model.ResetAt == null ? "Settings stay open until you close the window." : "A reset is on its way. The PIN still works.",
-            Sheet.Disable => "Everything opens for an hour, and no breaks come.",
+            Sheet.Disable => $"Everything opens for an hour, and no breaks come. {model.UnblocksLeft} left today.",
+            Sheet.DayOff => (DateTime.Now.Hour < Pauses.NewDay ? "It would end at 04:00 this morning already." : "Everything is open until 04:00, and no breaks come.") + $" {model.DaysOffLeft} left this year.",
             Sheet.Remove => "Anyone at this computer will be able to change the limits.",
             _ => "4 to 8 digits.",
         };
@@ -87,7 +90,7 @@ sealed class PinSheet : UserControl
 
     void ShowDots()
     {
-        dots.IsVisible = mode != Sheet.Remove;
+        dots.IsVisible = Types;
         dots.Children.Clear();
         for (var i = 0; i < 8; i++) dots.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = i < digits.Length ? Ink.Signal : Ink.Line, Opacity = i < 4 || i < digits.Length ? 1 : 0.5 });
         dots.Called($"{digits.Length} digits entered");
@@ -96,13 +99,13 @@ sealed class PinSheet : UserControl
 
     async void Press(string k)
     {
-        if (mode == Sheet.Remove || model.Busy) return;
+        if (!Types || model.Busy) return;
         if (k == "delete") { if (digits != "") digits = digits[..^1]; ShowDots(); return; }
         if (k != "OK") { if (digits.Length < 8) digits += k; ShowDots(); return; }
         if (digits.Length < 4) return;
         var entered = digits;
         digits = "";
-        if (Asks) { if (await (mode == Sheet.Enter ? model.Unlock(entered) : model.Disable(entered))) Close(); else Say(model.Error); }
+        if (Asks) { if (await (mode switch { Sheet.Disable => model.Disable(entered), Sheet.DayOff => model.StartDayOff(entered), _ => model.Unlock(entered) })) Close(); else Say(model.Error); }
         else if (first == null) { first = entered; Show(); }
         else if (first != entered) { first = null; said = "The two did not match. Start again."; Show(); }
         else if (await model.SetPin(entered)) Close();

@@ -103,11 +103,22 @@ struct PassView: View {
                 fact("lock", "PIN", model.pinSet ? "On" : "Off")
             }
             .padding(.bottom, Space.m)
-            Button { if model.locked { model.sheet = .disable } else { Task { _ = await model.disableBlocking() } } } label: {
-                Text(model.offUntil.map { "Blocking off until " + hhmm($0) } ?? "Disable blocking (1 h)").lineLimit(1).frame(maxWidth: .infinity)
+            // "Block again" lies where "Day off" was, which only asks: a double click never spends an unblock
+            VStack(spacing: Space.s) {
+                if model.offUntil != nil {
+                    Button { Task { await model.blockAgain() } } label: { Text("Block again").frame(maxWidth: .infinity) }.disabled(model.busy)
+                } else {
+                    Button { if model.locked { model.sheet = .disable } else { Task { _ = await model.disableBlocking() } } } label: {
+                        Text(model.unblocksLeft > 0 ? "Unblock 1 h (\(model.unblocksLeft) left)" : "No unblocks left").lineLimit(1).frame(maxWidth: .infinity)
+                    }
+                    .disabled(model.unblocksLeft == 0 || model.busy)
+                    .accessibilityLabel(model.unblocksLeft > 0 ? "Unblock everything for 1 hour, \(model.unblocksLeft) left today" : "No unblocks left today")
+                    Button { model.sheet = .dayOff } label: { Text("Day off (\(model.daysOffLeft) left)").lineLimit(1).frame(maxWidth: .infinity) }
+                        .disabled(model.daysOffLeft == 0 || model.busy)
+                        .accessibilityLabel("Day off, \(model.daysOffLeft) left this year")
+                }
             }
-            .buttonStyle(PlainButton()).disabled(model.offUntil != nil || model.busy).padding(.bottom, Space.m)
-            .accessibilityLabel(model.offUntil.map { "Blocking is off until " + hhmm($0) } ?? "Disable blocking for 1 hour")
+            .buttonStyle(PlainButton()).padding(.bottom, Space.m)
             Button { model.takeBreak() } label: { Text("Take a break now").frame(maxWidth: .infinity) }
                 .buttonStyle(PlainButton()).frame(height: tear)
         }
