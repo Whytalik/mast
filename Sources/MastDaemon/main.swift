@@ -379,23 +379,28 @@ func applyBrowserPolicies() {
     let own = off ? [] : c?.alwaysBlockedSites ?? []
     let sites = Array((own + adult.filter { !own.contains($0) }).prefix(900))
     let changed = chromiumBrowsers.filter { applyBrowserPolicy($0, sites: sites) }
-    // The preferences service of macOS keeps the old policy of a browser that has already run, until it is started
-    // again. launchd does that by itself, and every program that asks for a setting waits for it.
-    if !changed.isEmpty, policyDir == "/Library/Managed Preferences" {
-        let k = Process(); k.executableURL = URL(fileURLWithPath: "/usr/bin/killall"); k.arguments = ["cfprefsd"]
-        k.standardError = FileHandle.nullDevice; try? k.run(); k.waitUntilExit()
-    }
+    if !changed.isEmpty, policyDir == "/Library/Managed Preferences" { postPolicyChange(changed) }
     if !dry { tellBrowsers(changed) }
     applyFirefox(args.contains("--remove") ? [] : adult.map { "*://*.\($0)/*" })
     let next = Set(args.contains("--remove") ? [] : sites)
     if next != ownSites, !dry { ownSites = next; try? JSONEncoder().encode(next.sorted()).write(to: URL(fileURLWithPath: ownSitesPath), options: .atomic) }
 }
 
-/// Chromium watches only the policy file of the user and reads the shared one every 15 minutes. So an empty file of
-/// each user is written anew after a change, and the browser reads everything within seconds.
+/// A running program keeps the forced settings it has read until macOS announces a change, as it does for a profile.
+/// Never restart cfprefsd for this: programs that are open then miss every later announcement.
+func postPolicyChange(_ domains: [String]) {
+    guard let f = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_CFPreferencesPostValuesChangedInDomains") else {
+        print("macOS cannot announce changed policies: browsers notice after a restart"); return
+    }
+    unsafeBitCast(f, to: (@convention(c) (CFArray) -> Void).self)(domains as CFArray)
+}
+
+/// Chromium watches only the policy file of the login name and reads the shared one every 15 minutes. So an empty file
+/// of each name is written anew after a change, and the browser reads everything within seconds.
+/// For a program that was opened from the Dock the login name can be "root", whoever uses the Mac.
 func tellBrowsers(_ changed: [String]) {
     let fm = FileManager.default, remove = args.contains("--remove")
-    var users: [String] = []
+    var users = ["root"]
     setpwent()
     while let u = getpwent()?.pointee { if u.pw_uid >= 500, String(cString: u.pw_dir).hasPrefix("/Users/") { users.append(String(cString: u.pw_name)) } }
     endpwent()
