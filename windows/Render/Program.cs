@@ -47,6 +47,10 @@ Shoot("settings", Main(m => m.Tab = "Settings"));
 Shoot("locked", Main(m => { m.Tab = "Blocks"; m.SessionPin = null; }));
 Shoot("changed", Main(m => { m.Tab = "Settings"; m.Draft.Work = 45; }));
 Shoot("pin", Main(m => { m.SessionPin = null; m.Sheet = Sheet.Enter; }));
+Shoot("settings-pin", Main(m => { m.Tab = "Settings"; m.Phone = true; }));
+Shoot("settings-no-pin", Main(m => { m.Tab = "Settings"; m.PinSet = false; m.SessionPin = null; }));
+Shoot("pair", Main(m => { m.Secret = [.. "12345678901234567890"u8]; m.Sheet = Sheet.Pair; }));
+Shoot("forgot", Main(m => { m.SessionPin = null; m.Phone = true; m.Sheet = Sheet.Forgot; }));
 for (var i = 0; i < 3; i++) { var w = Main(m => { m.Saved.SetupDone = m.Draft.SetupDone = false; m.PinSet = false; }); w.Go(i); Shoot($"setup-{i + 1}", w); }
 var ticket = Overlay.Picture("9:58", Exercises.All[0], "14:50", 2);
 Shoot("break", new Window { Width = 1280, Height = 800, Background = Ink.Screen, Content = ticket });

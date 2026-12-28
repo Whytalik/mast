@@ -60,8 +60,14 @@ import SwiftUI
     }
     let p = model(.settings, pin: true); p.sheet = .enter
     shot("pin", size, MainView(model: p))
-    let q = model(.overview, pin: true); q.sheet = .disable
-    shot("pin-disable", size, MainView(model: q))
+    let pair = model(.settings, pin: true); pair.sessionPin = "1234"
+    shot("settings-pin", NSSize(width: 960, height: 1100), MainView(model: pair))
+    shot("settings-no-pin", NSSize(width: 960, height: 1100), MainView(model: model(.settings)))
+    pair.sheet = .pair; shot("pair", small, MainView(model: pair))
+    let lost = model(.settings, pin: true); lost.phone = true; lost.sheet = .forgot
+    shot("forgot", size, MainView(model: lost))
+    let q = model(.overview, pin: true); q.sessionPin = "1234"
+    shot("overview-unlocked", size, MainView(model: q))
     let c = OverlayClock(); c.time = "10:00"
     shot("break", NSSize(width: 1440, height: 900), BreakScreen(clock: c, exercise: exercises[4], back: "14:33", postponeLeft: 2, postpone: {}))
     let n = OverlayClock(); n.time = "1:00"

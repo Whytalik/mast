@@ -57,7 +57,7 @@ sealed class MastApp : Application
         NativeMenuItem next = new("Mast") { IsEnabled = false }, take = new("Take a break now"), off = new("Unblock 1 h"), show = new("Open Mast");
         take.Click += (_, _) => breaks.Take();
         show.Click += (_, _) => Open();
-        off.Click += (_, _) => { if (off.Header == "Block again") _ = model.BlockAgain(); else if (model.Locked) { model.Sheet = Sheet.Disable; Open(); } else _ = model.Disable(); };
+        off.Click += (_, _) => { if (off.Header == "Block again") _ = model.BlockAgain(); else _ = model.Disable(); };
         tray = new TrayIcon { Icon = Icon(32), ToolTipText = "Mast", IsVisible = true, Menu = new NativeMenu { next, new NativeMenuItemSeparator(), take, off, show } };
         tray.Clicked += (_, _) => Open();
         breaks.Ticked += () =>
@@ -67,6 +67,8 @@ sealed class MastApp : Application
             if (off.Header != name) off.Header = name;
             var ready = model.Saved.SetupDone && (model.OffUntil != null || model.UnblocksLeft > 0);
             if (off.IsEnabled != ready) off.IsEnabled = ready;
+            var shown = model.OffUntil != null || !model.Locked;
+            if (off.IsVisible != shown) off.IsVisible = shown;
         };
         new Thread(() => { while (OpenRequest!.WaitOne()) Dispatcher.UIThread.Post(Open); }) { IsBackground = true }.Start();
         Begin();

@@ -114,6 +114,29 @@ early() { new early; bundle Early.app test.mast.Early; run Early.app; night 1 te
   ok "pauses: open, two left" 'cmp -s hosts hosts0 && awake $P && [ "$(pub unblocksLeft unblockLimit)" = "2 3" ]'
   ask '{"id":"3","op":"enable"}'; sleep 0.7; ok "pauses: blocked again without the PIN, app gets its grace" 'grep -q "0.0.0.0 instagram.com" hosts && awake $P && [ "$(pub offUntil unblocksLeft)" = "None 2" ]'
   sleep 8; ok "pauses: then asleep, also at night" 'asleep $P'; }
+# totp <secret> <steps from now>: what an authenticator app would show
+totp() { python3 -c "
+import sys,time,hmac,base64,struct
+m=hmac.new(base64.b32decode(sys.argv[1]),struct.pack('>Q',int(time.time())//30+int(sys.argv[2])),'sha1').digest(); o=m[19]&15
+print('%06d'%((struct.unpack('>I',m[o:o+4])[0]&0x7fffffff)%1000000))" "$1" "$2"; }
+phone() { new phone; K=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ; start; W=$!; sleep 1; ask '{"id":"1","op":"setPin","new":"1234"}'; ask '{"id":"2","op":"forgot"}'
+  [ $(($(date +%s) % 30)) -lt 20 ] || sleep $((31 - $(date +%s) % 30))   # not across the end of a code
+  C=$(totp $K 0); ask "{\"id\":\"3\",\"op\":\"pairPhone\",\"pin\":\"0000\",\"secret\":\"$K\",\"code\":\"$C\"}"; ok "phone: pairing needs the PIN" 'grep -q "Wrong PIN" res && ! grep -q phone\" d/pin.json'
+  ask "{\"id\":\"4\",\"op\":\"pairPhone\",\"pin\":\"1234\",\"secret\":\"$K\",\"code\":\"$(totp $K 9)\"}"; ok "phone: pairing needs a right code" 'grep -q "Wrong code" res && ! grep -q "$K" d/pin.json'
+  ask "{\"id\":\"5\",\"op\":\"pairPhone\",\"pin\":\"1234\",\"secret\":\"$K\",\"code\":\"$C\"}"; ok "phone: paired, the reset that ran is off" 'grep -q "\"ok\" : true" res && grep -q "\"phone\" : true" d/status.json && ! grep -q resetAt d/pin.json'
+  ok "phone: its key is in no public file" '! grep -q "$K" res d/status.json d/night.json && [ "$(stat -f %Lp d/pin.json)" = 600 ]'
+  ask '{"id":"6","op":"forgot"}'; ok "phone: waiting does not reset the PIN" 'grep -q "paired phone" res && ! grep -q resetAt d/pin.json'
+  ask "{\"id\":\"7\",\"op\":\"phoneCode\",\"code\":\"$C\"}"; ok "phone: a code works once" 'grep -q "Wrong code" res'
+  ask "{\"id\":\"8\",\"op\":\"phoneReset\",\"code\":\"$C\",\"new\":\"5678\"}"; ok "phone: no new PIN without a right code" 'grep -q expired res'
+  for i in 1 2 3 4 5; do ask '{"id":"x'$i'","op":"check","pin":"0000"}'; done; N=$(totp $K 1)
+  ask "{\"id\":\"9\",\"op\":\"phoneCode\",\"code\":\"$N\"}"; ok "phone: the next code, though the PIN is locked" 'grep -q "\"ok\" : true" res'
+  ask '{"id":"10","op":"phoneReset","code":"000000","new":"5678"}'; ok "phone: the new PIN needs that code too" 'grep -q expired res'
+  ask "{\"id\":\"11\",\"op\":\"phoneReset\",\"code\":\"$N\",\"new\":\"5678\"}"; ask '{"id":"12","op":"check","pin":"5678"}'; ok "phone: new PIN, phone still paired" 'grep -q "\"ok\" : true" res && grep -q "\"phone\" : true" d/status.json'
+  sleep $((31 - $(date +%s) % 30)); N=$(totp $K 1); ask "{\"id\":\"a\",\"op\":\"phoneCode\",\"code\":\"$N\"}"; grep -q '"ok" : true' res; R=$?; ask '{"id":"b","op":"setPin","pin":"5678","new":"5678"}'
+  ask "{\"id\":\"c\",\"op\":\"phoneReset\",\"code\":\"$N\",\"new\":\"9999\"}"; ok "phone: a PIN changed meanwhile stays" '[ $R -eq 0 ] && grep -q expired res'
+  ask "{\"id\":\"13\",\"op\":\"phoneReset\",\"code\":\"$N\",\"new\":\"9999\"}"; ok "phone: one new PIN per code" 'grep -q expired res'
+  for i in 1 2 3 4 5; do ask '{"id":"y'$i'","op":"phoneCode","code":"000000"}'; done; ask '{"id":"14","op":"phoneCode","code":"000000"}'; ok "phone: locked after 5 wrong codes" 'grep -q "Too many" res'
+  ask '{"id":"15","op":"unpairPhone","pin":"0000"}'; grep -q "Wrong PIN" res; R=$?; ask '{"id":"16","op":"unpairPhone","pin":"5678"}'; ok "phone: unpaired with the PIN only" '[ $R -eq 0 ] && ! grep -q "$K" d/pin.json && grep -q "\"phone\" : false" d/status.json'; }
 pauses() { new pauses; start; W=$!; sleep 1; ask '{"id":"1","op":"setPin","new":"1234"}'
   for i in 3 4 5; do ask "{\"id\":\"$i\",\"op\":\"disable\",\"pin\":\"1234\"}"; ask '{"id":"x","op":"enable"}'; done
   kill $W; sleep 1.2; start; W=$!; sleep 1.2; ask '{"id":"6","op":"disable","pin":"1234"}'; ok "pauses: a fourth is refused, also after a restart" 'grep -q "No unblocks left" res && grep -q "0.0.0.0 instagram.com" hosts'
@@ -127,5 +150,5 @@ pauses() { new pauses; start; W=$!; sleep 1; ask '{"id":"1","op":"setPin","new":
   start; sleep 1.5; ok "pauses: the next day has the new limit" '[ "$(pub unblockLimit nextLimit unblocksLeft)" = "5 None 5" ]'
   ask '{"id":"13","op":"dayOff","pin":"1234"}'; ok "pauses: five days off a year" 'grep -q "No days off left" res'; }
 
-for s in fresh hosts pin junk nightboot nightlate group guard off early pauses; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
-wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 63 ]
+for s in fresh hosts pin junk nightboot nightlate group guard off early phone pauses; do ( $s ) > "$T/$s.out" 2>/dev/null & J="$J $!"; done
+wait $J; cat "$T"/*.out; ! grep -q FAIL "$T"/*.out && [ "$(grep -c '^ok' "$T"/*.out | awk -F: '{n+=$2} END {print n}')" -eq 77 ]

@@ -62,10 +62,23 @@ sealed class Engine(Store store, Hosts hosts, Policies policies)
         var off = Rolled();
         return new JsonObject
         {
-            ["ok"] = true, ["config"] = store.Config.Json(), ["pinSet"] = p != null, ["guarded"] = p?.Guarded ?? false,
+            ["ok"] = true, ["config"] = store.Config.Json(), ["pinSet"] = p != null, ["guarded"] = p?.Guarded ?? false, ["phone"] = p?.Phone != null,
             ["resetAt"] = p?.ResetAt, ["offUntil"] = off.Active(DateTimeOffset.Now) ? off.Until : null, ["trouble"] = trouble,
             ["unblocksLeft"] = off.Left(), ["unblockLimit"] = off.Limit, ["nextLimit"] = off.NextLimit, ["daysOffLeft"] = off.DaysOffLeft(),
         };
+    }
+
+    /// A right code from the paired phone allows one new PIN within 5 minutes, to whoever knows that code.
+    (string Code, long Until)? allowed;
+
+    string? NewPin(Pin? was, string pin, bool? guarded)
+    {
+        if (!Pin.Valid(pin)) return "PIN must be 4 to 8 digits.";
+        var p = Pin.Create(pin, guarded ?? was?.Guarded ?? false);
+        (p.Phone, p.PhoneStep) = (was?.Phone, was?.PhoneStep ?? 0);
+        store.Pin = p;
+        allowed = null;
+        return null;
     }
 
     string? Do(JsonObject q)
@@ -75,6 +88,7 @@ sealed class Engine(Store store, Hosts hosts, Policies policies)
         switch (Text(q, "op"))
         {
             case "forgot":
+                if (p is { Phone: not null }) return "This PIN is reset with a code from the paired phone.";
                 if (p is { Guarded: true }) return "Only an administrator can reset this PIN.";
                 if (p is { ResetAt: null }) { p.ResetAt = Now + Day; store.Pin = p; }
                 return null;
@@ -93,9 +107,26 @@ sealed class Engine(Store store, Hosts hosts, Policies policies)
                 return null;
             case "setPin":
                 if (Wrong() is { } e3) return e3;
-                if (!Pin.Valid(Text(q, "new"))) return "PIN must be 4 to 8 digits.";
-                store.Pin = Pin.Create(Text(q, "new"), Flag(q, "guarded") ?? p?.Guarded ?? false);
+                return NewPin(p, Text(q, "new"), Flag(q, "guarded"));
+            case "pairPhone":
+                if (p == null) return "There is no PIN yet.";
+                if ((Wrong() ?? p.Pair(Text(q, "secret"), Text(q, "code"), Now)) is { } e6) return e6;
+                store.Pin = p; allowed = null;
                 return null;
+            case "unpairPhone":
+                if (Wrong() is { } e7) return e7;
+                if (p != null) { (p.Phone, p.PhoneStep) = (null, 0); store.Pin = p; }
+                allowed = null;
+                return null;
+            case "phoneCode":
+                if (p == null) return "No phone is paired.";
+                var e8 = p.VerifyPhone(Text(q, "code"), Now);
+                store.Pin = p;
+                if (e8 == null) allowed = (Text(q, "code"), Now + 300);
+                return e8;
+            case "phoneReset":
+                if (p?.Phone == null || allowed is not { } a || a.Until <= Now || a.Code != Text(q, "code")) return "The code has expired. Ask for a new one.";
+                return NewPin(p, Text(q, "new"), null);
             case "guardPin":
                 if (p == null) return "There is no PIN yet.";
                 if (Wrong() is { } e4) return e4;
@@ -104,7 +135,7 @@ sealed class Engine(Store store, Hosts hosts, Policies policies)
                 return null;
             case "removePin":
                 if (Wrong() is { } e5) return e5;
-                store.Pin = null;
+                store.Pin = null; allowed = null;
                 return null;
             default: return "Unknown command.";
         }

@@ -11,6 +11,7 @@
     <ProjectReference Include="../Core/Core.csproj" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
     <InternalsVisibleTo Include="Render" />
   </ItemGroup>
 </Project>

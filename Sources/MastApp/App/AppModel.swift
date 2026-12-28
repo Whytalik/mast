@@ -17,13 +17,15 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
 }
 
 @MainActor final class AppModel: ObservableObject {
-    enum PinSheet { case enter, disable, dayOff, create, remove }
+    enum PinSheet { case enter, dayOff, create, remove, pair, forgot }
 
     let clock = PassClock()
     @Published var saved = MastConfig(setupDone: false)
     @Published var draft = MastConfig(setupDone: false)
     @Published var pinSet = false
     @Published var resetAt: Date?
+    @Published var phone = false
+    var touched = Date()
     @Published var guarded = false
     @Published var serviceDown = false
     @Published var offUntil: Date?
@@ -33,7 +35,10 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     @Published var daysOffLeft = Pauses.daysOffAYear
     @Published var pinExpected = UserDefaults.standard.bool(forKey: "pinExpected") { didSet { UserDefaults.standard.set(pinExpected, forKey: "pinExpected") } }
     @Published var sessionPin: String?
-    @Published var sheet: PinSheet?
+    @Published var sheet: PinSheet? {
+        didSet { if offered && sheet != .pair { offered = false; sessionPin = nil } }
+    }
+    private(set) var offered = false
     @Published var busy = false
     @Published var error: String?
     @Published var tab = Tab(rawValue: UserDefaults.standard.string(forKey: "tab") ?? "") ?? .overview {
@@ -58,8 +63,11 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
         let s = readObject(Paths.status)
         let set = s["pinSet"] as? Bool ?? false
         if set != pinSet { pinSet = set }
+        if !set, sessionPin != nil { sessionPin = nil }
         let g = s["guarded"] as? Bool ?? false
         if g != guarded { guarded = g }
+        let paired = s["phone"] as? Bool ?? false
+        if paired != phone { phone = paired }
         let r = (s["resetAt"] as? Double).map { Date(timeIntervalSince1970: $0) }
         if r != resetAt { resetAt = r }
     }
@@ -77,15 +85,15 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     }
     func unlock(_ pin: String) async -> Bool {
         guard await run("check", ["pin": pin]) else { return false }
-        sessionPin = pin; return true
+        sessionPin = pin; touched = Date(); return true
     }
     private func pause(_ op: String, _ body: [String: Any] = [:]) async -> Bool {
         guard await run(op, body) else { return false }
         showOff(readObject(Paths.night))
         return true
     }
-    func disableBlocking(_ pin: String? = nil) async -> Bool { await pause("disable", ["pin": pin ?? sessionPin ?? ""]) }
-    func startDayOff(_ pin: String? = nil) async -> Bool { await pause("dayOff", ["pin": pin ?? sessionPin ?? ""]) }
+    func disableBlocking() async { _ = await pause("disable", ["pin": sessionPin ?? ""]) }
+    func startDayOff() async -> Bool { await pause("dayOff", ["pin": sessionPin ?? ""]) }
     func blockAgain() async { _ = await pause("enable") }
     func setLimit(_ n: Int) async { _ = await pause("setLimit", ["pin": sessionPin ?? "", "value": n]) }
     func showOff(_ night: [String: Any]) {
@@ -120,5 +128,20 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     func forgotPin() async { _ = await run("forgot", [:]) }
     func cancelReset() async { _ = await run("cancelReset", [:]) }
 
-    func windowClosed() { sessionPin = nil; sheet = nil; error = nil; draft = saved }
+    func pairPhone(_ secret: Data, _ code: String) async -> Bool {
+        guard await run("pairPhone", ["pin": sessionPin ?? "", "secret": PhoneCode.text(secret), "code": code]) else { return false }
+        phone = true; return true
+    }
+    /// Right after the first PIN, so that it need not be typed again. The settings lock when the sheet closes.
+    func offerPairing(_ pin: String) { sessionPin = pin; touched = Date(); sheet = .pair; offered = true }
+    func unpairPhone() async { if await run("unpairPhone", ["pin": sessionPin ?? ""]) { phone = false } }
+    func checkPhone(_ code: String) async -> Bool { await run("phoneCode", ["code": code]) }
+    func resetPin(_ code: String, _ new: String) async -> Bool { await run("phoneReset", ["code": code, "new": new]) }
+
+    func lock() { sessionPin = nil; sheet = nil; error = nil; draft = saved }
+    /// Pairing gets longer: the other person has to find their phone.
+    func lockIfIdle(_ now: Date) {
+        guard sessionPin != nil, !busy, now.timeIntervalSince(touched) >= (sheet == .pair ? 600 : 120) else { return }
+        log("locked: nothing done in the window"); lock()
+    }
 }

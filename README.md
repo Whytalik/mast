@@ -91,10 +91,11 @@ Odysseus had himself tied to the mast before the sirens began to sing. Mast work
 </p>
 
 - **In the menu bar:** the countdown and what comes next, one click away. During a call it says "call" instead of the time.
-- **A PIN for the settings.** Give it to someone you trust, and you cannot change the limits on impulse. If it is forgotten, it resets after 24 hours, long enough for the impulse to pass.
-- **A way out for an hour.** "Unblock" opens every site and app, also at night, and holds back the breaks. It works three times a day, needs the PIN if there is one, and everything closes again by itself, or earlier with "Block again". Firefox has to be restarted to notice, for adult sites only. Another number, 0 to 5, counts only from the next day.
+- **A PIN for the settings.** Give it to someone you trust, and you cannot change the limits on impulse. The settings lock again after 2 minutes without a click. A forgotten PIN resets after 24 hours, long enough for the impulse to pass.
+- **Or a code from their phone.** Pair the phone of someone you trust: they scan a QR code with any authenticator app. From then on a forgotten PIN is reset only with the 6 digits their phone shows, and waiting no longer helps. It works without the internet.
+- **A way out for an hour.** "Unblock" opens every site and app, also at night, and holds back the breaks. It works three times a day, shows up only after the PIN if there is one, and everything closes again by itself, or earlier with "Block again". Firefox has to be restarted to notice, for adult sites only. Another number, 0 to 5, counts only from the next day.
 - **Days off.** Five a year, for holidays: everything is open until 04:00.
-- **For a child's Mac,** choose "For someone else" at the first launch. Then only an administrator can reset the PIN.
+- **For a child's Mac,** choose "For someone else" at the first launch. Then only an administrator can reset the PIN, or the phone you pair.
 
 ## Install
 
@@ -153,7 +154,7 @@ To notice a call, it looks at which app uses the microphone and whether a camera
 | Where | What |
 |---|---|
 | `/Applications/Mast.app` | the app, started for every user |
-| `/Library/Application Support/Mast/` | the service, your settings, and the PIN as a PBKDF2 hash that only root can read |
+| `/Library/Application Support/Mast/` | the service, your settings, the PIN as a PBKDF2 hash and the key of the paired phone, both readable by root only |
 | `/Library/LaunchDaemons/app.mast.blockd.plist`<br>`/Library/LaunchAgents/app.mast.agent.plist` | start at boot and at login |
 | `/etc/hosts` | a section between the `mast-blocks` markers. It also turns off iCloud Private Relay, which would let Safari around the blocks |
 | `/Library/Managed Preferences/` | policies for Chrome, Edge, Brave, Vivaldi, Chromium and Arc: DNS over HTTPS off, sites closed at all hours blocked with all subdomains |
@@ -182,7 +183,7 @@ No. The app is stopped, not closed, and goes on where it was. Only its connectio
 <details>
 <summary><strong>Why does it need an administrator password?</strong></summary>
 
-Blocking sites for the whole Mac and stopping apps needs a system service. The password is asked for when you install, update or remove Mast, and to reset a PIN on a Mac set up for someone else.
+Blocking sites for the whole Mac and stopping apps needs a system service. The password is asked for when you install, update or remove Mast, and to reset a PIN on a Mac set up for someone else or when the paired phone is lost.
 </details>
 
 <details>
