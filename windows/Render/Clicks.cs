@@ -86,7 +86,7 @@ static class Clicks
         Check("blocked again", await Until(() => model.OffUntil == null && model.UnblocksLeft == 2 && Find("day off") is { IsEffectivelyEnabled: true }));
         model.Touched = DateTime.UtcNow.AddSeconds(-110); model.LockIfIdle();
         Check("open for two minutes", !model.Locked);
-        model.Touched = DateTime.UtcNow.AddSeconds(-121); model.LockIfIdle();
+        model.Touched = DateTime.UtcNow.AddSeconds(-121); model.LockIfIdle(); await Settle();
         Check("then locked again", model.Locked);
         await Click("enter pin"); await Digits("1234"); await Until(() => !model.Locked);
         await Click("tab Settings"); await Click("pair");
