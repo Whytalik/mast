@@ -73,7 +73,12 @@ import SwiftUI
 
         app.start(600); await nap(0.8)
         check("break on every screen", app.windows.count == NSScreen.screens.count)
-        NSApp.hide(nil); await nap(0.4); check("hiding Mast does not end the break", app.windows.allSatisfy(\.isVisible))
+        NSApp.hide(nil)
+        for b in app.windows {
+            b.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: b.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)!)
+            b.cancelOperation(nil); b.performClose(nil)
+        }
+        await nap(0.4); check("hiding Mast or Escape does not end the break", app.windows.allSatisfy(\.isVisible))
         let before = app.windows
         NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: NSApp); await nap(0.3)
         check("displays changed: covered again", app.windows.count == NSScreen.screens.count && app.windows.allSatisfy(\.isVisible) && before.allSatisfy { !$0.isVisible })
@@ -103,6 +108,20 @@ import SwiftUI
         await click(o, 150, 501); _ = await until(5) { m.offUntil == nil && !m.busy }
         m.tab = .settings; await nap(0.6); await click(o, 469, 482); await click(o, 590, 482)
         check("a new limit waits for the next day", await until(5) { m.nextLimit == 4 && m.unblockLimit == 3 }); shot(o, "limit")
+    }
+
+    // Mast's own window is open: then macOS keeps its ordinary windows out of another app's full screen
+    func full() async {
+        guard await until(5, { app.window != nil }) else { return check("window opens", false) }
+        func onScreen() -> [[String: Any]] { (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? [] }
+        let c = NSWorkspace.OpenConfiguration(); c.arguments = [Paths.sandbox! + "/demo-state", "full"]
+        let demo = try? await NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: ProcessInfo.processInfo.environment["DEMO"]!), configuration: c)
+        func inFront() -> Bool { onScreen().contains { $0["kCGWindowOwnerPID"] as? Int32 == demo?.processIdentifier && ($0["kCGWindowBounds"] as? [String: Double])?["Width"] == NSScreen.main.map { Double($0.frame.width) } } }
+        check("another app is in full screen", await until(8, inFront)); await nap(1)
+        app.start(600); await nap(1)
+        let covers = Set(app.windows.map(\.windowNumber))
+        check("a break covers an app in full screen", inFront() && covers.isSubset(of: Set(onScreen().compactMap { $0["kCGWindowNumber"] as? Int })) && app.windows.contains(where: \.isKeyWindow))
+        app.finish(next: nil); demo?.forceTerminate()
     }
 
     func access() async {
@@ -203,7 +222,7 @@ import SwiftUI
 
     Task {
         await nap(1)
-        switch scenario { case "window": await window(); case "access": await access(); default: await apps() }
+        switch scenario { case "window": await window(); case "access": await access(); case "full": await full(); default: await apps() }
         exit(0)
     }
 }

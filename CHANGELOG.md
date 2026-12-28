@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- A break covers an app in full screen also while the window of Mast is open. Before, the break ran but stayed out of sight.
+
 ## 1.3.0 (2026-12-26)
 
 - "Disable blocking" is now **Unblock 1 h**, and there are three a day. Choose another number, 0 to 5, in the settings: once a day, and it counts from the next 04:00.

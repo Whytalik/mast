@@ -105,12 +105,13 @@ struct Hint: View {
     }
 }
 
-final class OverlayWindow: NSWindow {
+/// A panel, because an ordinary window stays out of another app's full screen while the window of Mast is open.
+final class OverlayWindow: NSPanel {
     override var canBecomeKey: Bool { true }
 
     @MainActor static func cover<V: View>(_ view: V, fade: Bool) -> [NSWindow] {
         NSScreen.screens.map { s in
-            let w = OverlayWindow(contentRect: s.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            let w = OverlayWindow(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
             w.level = .screenSaver
             w.canHide = false   // Cmd-H and "Hide Others" must not end a break
