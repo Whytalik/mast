@@ -44,6 +44,7 @@ static class Clicks
         Button? Find(string name) => w.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == name || AutomationProperties.GetName(b) == name);
         async Task Click(string name)
         {
+            await Until(() => Find(name) is { IsEffectivelyEnabled: true });
             if (Find(name) is { IsEffectivelyEnabled: true } b) b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); else Check("can press " + name, false);
             await Settle();
         }
@@ -86,7 +87,7 @@ static class Clicks
         Check("blocked again", await Until(() => model.OffUntil == null && model.UnblocksLeft == 2 && Find("day off") is { IsEffectivelyEnabled: true }));
         model.Touched = DateTime.UtcNow.AddSeconds(-110); model.LockIfIdle();
         Check("open for two minutes", !model.Locked);
-        model.Touched = DateTime.UtcNow.AddSeconds(-121); model.LockIfIdle(); await Settle();
+        model.Touched = DateTime.UtcNow.AddSeconds(-121); model.LockIfIdle();
         Check("then locked again", model.Locked);
         await Click("enter pin"); await Digits("1234"); await Until(() => !model.Locked);
         await Click("tab Settings"); await Click("pair");
