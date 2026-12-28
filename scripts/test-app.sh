@@ -27,6 +27,7 @@ final class D: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ x: Notification) {
         w = NSWindow(contentRect: NSRect(x: 60, y: 60, width: 260, height: 60), styleMask: [.titled], backing: .buffered, defer: false)
         w.contentView = t; t.string = "unsaved text"; w.orderFront(nil)
+        if CommandLine.arguments.last == "full" { w.styleMask.insert(.resizable); w.collectionBehavior = .fullScreenPrimary; w.toggleFullScreen(nil) }
         Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in self.n += 1; try? "\(self.n) \(self.t.string)".write(toFile: CommandLine.arguments[1], atomically: true, encoding: .utf8) }
     }
 }
@@ -45,12 +46,13 @@ json.dump(c,open(sys.argv[2],'w'))" "$ROOT/Resources/blocks.default.json" "$S/bl
   SCENARIO=$1 DEMO="$T/Demo.app" "$BIN/MastApp" --sandbox "$S" -tab Overview > "$S/out" 2>&1 & P=$!; echo $P >> "$S/pid"
   (sleep 200; kill $P) >/dev/null 2>&1 & echo $! >> "$S/pid"
   wait $P 2>/dev/null; }
-ALL="${*:-window apps access}"; J=""
-for s in $ALL; do scenario "$s" & J="$J $!"; done; wait $J
+ALL="${*:-window apps access full}"; J=""
+case " $ALL " in *" full "*) scenario full ;; esac   # first and alone: it takes the whole screen from the others
+for s in $ALL; do [ "$s" = full ] || { scenario "$s" & J="$J $!"; }; done; [ -z "$J" ] || wait $J
 
 grep -hE '^(ok|FAIL)' "$T"/*/out
 rm -rf "$ROOT/build/live"; mkdir -p "$ROOT/build/live"; cp "$T"/*/shots/*.png "$ROOT/build/live/" 2>/dev/null
 for s in $ALL; do cp "$T/$s/out" "$ROOT/build/live/$s.log"; done
 locked && echo "The screen was locked during the run: failures may come from that."
-N=$(cat "$T"/*/out | grep -c '^ok'); W=0; for s in $ALL; do case $s in window) W=$((W+25)) ;; apps) W=$((W+18)) ;; access) W=$((W+6)) ;; esac; done
+N=$(cat "$T"/*/out | grep -c '^ok'); W=0; for s in $ALL; do case $s in window) W=$((W+25)) ;; apps) W=$((W+18)) ;; access) W=$((W+6)) ;; full) W=$((W+2)) ;; esac; done
 echo "$N of $W passed"; [ "$N" -eq "$W" ]
