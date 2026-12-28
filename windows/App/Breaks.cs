@@ -35,7 +35,7 @@ sealed class Breaks
 
     public void Start()
     {
-        timer.Tick += async (_, _) => { Tick(); await model.Refresh(); };
+        timer.Tick += async (_, _) => { Tick(); model.LockIfIdle(); await model.Refresh(); };
         timer.Start();
     }
 

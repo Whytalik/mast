@@ -65,6 +65,8 @@ mast-setup install
 
 Choose **Forgot it?** on the PIN pad. The PIN is removed after 24 hours, and the limits stay until then. On a Mac set up for someone else, an administrator password is needed instead.
 
+If a phone is paired, ask for the 6 digits its authenticator app shows for Mast, type them, and choose a new PIN. A code works once, and after 5 wrong ones you wait 15 minutes. If right codes are refused, compare the clocks: the Mac and the phone may differ by half a minute at most. If the phone is lost, use the administrator password.
+
 ## I removed the Homebrew package, but the sites are still closed
 
 ```

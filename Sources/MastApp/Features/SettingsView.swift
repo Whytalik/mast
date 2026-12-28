@@ -28,9 +28,16 @@ struct SettingsView: View {
                             Button("Cancel the reset") { Task { await model.cancelReset() } }.buttonStyle(PlainButton())
                         }
                         Button(model.pinSet ? "Change PIN" : "Set a PIN") { model.sheet = .create }.buttonStyle(PlainButton()).disabled(model.locked)
-                        if model.pinSet && !model.locked { Button("Remove PIN") { model.sheet = .remove }.buttonStyle(PlainButton(role: .remove)) }
+                        Button(model.phone ? "Unpair the phone" : "Pair a phone") {
+                            if model.phone { Task { await model.unpairPhone() } } else { model.sheet = .pair }
+                        }
+                        .buttonStyle(PlainButton()).disabled(!model.pinSet || model.locked || model.busy)
+                        if !model.pinSet { Text("Set a PIN first.").font(Face.text()).foregroundStyle(Ink.soft) }
+                        if model.pinSet && !model.locked {
+                            Button("Remove PIN") { model.sheet = .remove }.buttonStyle(PlainButton(role: .remove))
+                        }
                     }
-                    if model.pinSet && !model.locked {
+                    if model.pinSet && !model.locked && !model.phone {
                         Toggle("Only an administrator can reset it", isOn: Binding(get: { model.guarded }, set: { on in Task { await model.guardPin(on) } })).toggleStyle(InkToggle())
                     }
                 }
@@ -57,9 +64,10 @@ struct SettingsView: View {
     }
     private var pinNote: String {
         if let r = model.resetAt { return "The PIN will be removed at \(hhmm(r)) on \(r.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "en_US")))). All limits stay until then." }
+        if model.pinSet && model.phone { return "Limits change only with the PIN. A forgotten PIN is reset with a code from the paired phone, or with an administrator password." }
         if model.pinSet && model.guarded { return "Limits change only with the PIN. A forgotten PIN is reset with an administrator password, so the person you limit needs a standard account." }
-        return model.pinSet ? "Limits change only with the PIN. A forgotten PIN takes 24 hours to reset."
-                            : "Give it to someone you trust, and limits change only when they agree."
+        return model.pinSet ? "Limits change only with the PIN. A forgotten PIN takes 24 hours to reset. Pair the phone of someone you trust, and only their code resets it."
+                            : "Give it to someone you trust, and limits change only when they agree. Their phone can then reset a forgotten PIN."
     }
 }
 
@@ -78,6 +86,7 @@ struct LimitControls: View {
             }
         }
         .disabled(model.nextLimit != nil)
+        .onChange(of: model.locked) { picked = nil }
     }
 }
 

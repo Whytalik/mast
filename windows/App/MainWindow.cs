@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -41,7 +42,9 @@ sealed class MainWindow : Window
         {
             if (model.Edited && model.Saved.SetupDone && !closeAsked) { closeAsked = e.Cancel = true; model.Error = "Not saved yet. Close again to drop the changes."; Draw(); }
         };
-        Closed += (_, _) => { model.Changed -= Draw; breaks.Ticked -= Tick; model.WindowClosed(); };
+        Closed += (_, _) => { model.Changed -= Draw; breaks.Ticked -= Tick; model.Lock(); };
+        foreach (var e in new RoutedEvent[] { PointerPressedEvent, PointerWheelChangedEvent, KeyDownEvent })
+            AddHandler(e, (object? _, RoutedEventArgs _) => model.Touched = DateTime.UtcNow, RoutingStrategies.Tunnel, handledEventsToo: true);
         KeyDown += Keys;
         Draw(); Tick();
     }
@@ -128,8 +131,8 @@ sealed class MainWindow : Window
         InkButton Wide(string name, string text, Action click, bool on = true) => new(text, click) { Name = name, HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = on && !model.Busy };
         var pause = model.OffUntil != null
             ? Ui.Column(8, Wide("enable", "Block again", () => _ = model.BlockAgain()))
-            : Ui.Column(8, Wide("disable", model.UnblocksLeft > 0 ? $"Unblock 1 h ({model.UnblocksLeft} left)" : "No unblocks left",
-                    () => { if (model.Locked) Show(Sheet.Disable); else _ = model.Disable(); }, model.UnblocksLeft > 0),
+            : model.Locked ? Ui.Column(8) : Ui.Column(8, Wide("disable", model.UnblocksLeft > 0 ? $"Unblock 1 h ({model.UnblocksLeft} left)" : "No unblocks left",
+                    () => _ = model.Disable(), model.UnblocksLeft > 0),
                 Wide("day off", $"Day off ({model.DaysOffLeft} left)", () => Show(Sheet.DayOff), model.DaysOffLeft > 0));
         var top = Ui.Column(0, time.With(t => t.LineHeight = 84), caption, new Border { Height = 3, CornerRadius = new(1.5), Background = Ink.Line, Child = progress, Margin = new(0, 14, 0, 0) }, callRow);
         var facts = Ui.Column(8, Fact(Glyph.Timer, "Work", $"{model.Saved.Work} min"), Fact(Glyph.Cup, "Break", $"{model.Saved.Rest} min"),
@@ -299,6 +302,7 @@ sealed class MainWindow : Window
 
     Control Unblocks()
     {
+        if (model.Locked) picked = null;
         var value = picked ?? model.NextLimit ?? model.UnblockLimit;
         var change = model.NextLimit != null ? null : new InkButton("Change from 04:00", async () => { await model.SetLimit(value); picked = null; Draw(); })
             { Name = "change limit", VerticalAlignment = VerticalAlignment.Center, IsEnabled = value != model.UnblockLimit && !model.Busy };
@@ -316,15 +320,19 @@ sealed class MainWindow : Window
         var limits = Ui.Column(10, Ui.Card(Ui.Heading("Rhythm"), Rhythm(), Ui.Row(14, Ui.Soft("Breaks on"), Controls.Days(c.BreakDays, Draw, "breaks"))), Ui.Card(FreeTime()));
         limits.IsEnabled = !model.Locked;
         var note = model.ResetAt is { } r ? $"The PIN will be removed at {Ui.At(r)} on {Controls.Day(Schedule.Weekday(DateTimeOffset.FromUnixTimeSeconds(r).ToLocalTime()))}. All limits stay until then."
+            : model.PinSet && model.Phone ? "Limits change only with the PIN. A forgotten PIN is reset with a code from the paired phone, or by an administrator."
             : model.PinSet && model.Guarded ? "Limits change only with the PIN. A forgotten PIN is reset by an administrator, so the person you limit needs a standard account."
-            : model.PinSet ? "Limits change only with the PIN. A forgotten PIN takes 24 hours to reset." : "Give it to someone you trust, and limits change only when they agree.";
+            : model.PinSet ? "Limits change only with the PIN. A forgotten PIN takes 24 hours to reset. Pair the phone of someone you trust, and only their code resets it." : "Give it to someone you trust, and limits change only when they agree. Their phone can then reset a forgotten PIN.";
         Control Own(string label, bool on, Action<bool> set) => Controls.Switch(label, on, v => { set(v); s.Save(); });
         return Ui.Column(10, [.. Notes(), limits, Unblocks(),
             Ui.Card(Ui.Heading("PIN", note), Ui.Row(8,
                     model.ResetAt == null ? null : new InkButton("Cancel the reset", () => _ = model.CancelReset()),
                     new InkButton(model.PinSet ? "Change PIN" : "Set a PIN", () => Show(Sheet.Create)) { Name = "pin", IsEnabled = !model.Locked },
+                    new InkButton(model.Phone ? "Unpair the phone" : "Pair a phone", () => { if (model.Phone) _ = model.UnpairPhone(); else model.StartPairing(); })
+                        { Name = model.Phone ? "unpair" : "pair", IsEnabled = model.PinSet && !model.Locked && !model.Busy },
+                    model.PinSet ? null : Ui.Soft("Set a PIN first."),
                     model.PinSet && !model.Locked ? new InkButton("Remove PIN", () => Show(Sheet.Remove), Role.Remove) : null),
-                model.PinSet && !model.Locked ? Controls.Switch("Only an administrator can reset it", model.Guarded, v => _ = model.GuardPin(v)) : null),
+                model.PinSet && !model.Locked && !model.Phone ? Controls.Switch("Only an administrator can reset it", model.Guarded, v => _ = model.GuardPin(v)) : null),
             Ui.Card(Ui.Heading("During breaks", "These are yours alone and need no PIN."),
                 Own("Pause video when a break starts", s.PauseVideo, v => s.PauseVideo = v), Own("Resume it afterwards", s.ResumeVideo, v => s.ResumeVideo = v),
                 Own("Wait until a call is over", s.DeferCalls, v => s.DeferCalls = v), Own("Tell me 5 minutes before", s.Warn, v => s.Warn = v),

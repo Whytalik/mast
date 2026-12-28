@@ -63,20 +63,48 @@ func validPin(_ s: String) -> Bool { s.range(of: #"^\d{4,8}$"#, options: .regula
 
 var pin: [String: Any]? = readJSON(pinPath)
 
-func verify(_ attempt: String) -> String? {
+/// Five mistakes lock for 15 minutes. The PIN and the phone's code count apart: whoever forgot the PIN has just used up its attempts.
+func attempt(_ what: String, _ failures: String, _ lock: String, _ right: ([String: Any]) -> Bool) -> String? {
     guard var p = pin else { return nil }
+    defer { pin = p; writeJSON(p, pinPath, mode: 0o600) }
     let now = Date().timeIntervalSince1970
-    if let lock = p["lockUntil"] as? Double, lock > now {
-        return "Too many attempts. Try again in \(Int((lock - now) / 60) + 1) min."
+    if let until = p[lock] as? Double, until > now { return "Too many attempts. Try again in \(Int((until - now) / 60) + 1) min." }
+    if right(p) { p[failures] = 0; return nil }
+    let fails = (p[failures] as? Int ?? 0) + 1
+    if fails >= 5 { p[failures] = 0; p[lock] = now + 900 } else { p[failures] = fails }
+    return fails >= 5 ? "Too many attempts. Locked for 15 min." : "Wrong \(what). Attempts left: \(5 - fails)."
+}
+
+func verify(_ given: String) -> String? {
+    attempt("PIN", "failures", "lockUntil") { p in
+        validPin(given) && hashPin(given, Data(base64Encoded: p["salt"] as? String ?? "") ?? Data()) == (p["hash"] as? String ?? "")
     }
-    let salt = Data(base64Encoded: p["salt"] as? String ?? "") ?? Data()
-    if validPin(attempt), hashPin(attempt, salt) == (p["hash"] as? String ?? "") {
-        p["failures"] = 0; pin = p; writeJSON(p, pinPath, mode: 0o600); return nil
-    }
-    let fails = (p["failures"] as? Int ?? 0) + 1
-    if fails >= 5 { p["failures"] = 0; p["lockUntil"] = now + 900 } else { p["failures"] = fails }
-    pin = p; writeJSON(p, pinPath, mode: 0o600)
-    return fails >= 5 ? "Too many attempts. Locked for 15 min." : "Wrong PIN. Attempts left: \(5 - fails)."
+}
+
+func setPin(_ new: String, guarded: Bool? = nil) -> String? {
+    guard validPin(new) else { return "PIN must be 4 to 8 digits." }
+    var salt = Data(count: 16)
+    _ = salt.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 16, $0.baseAddress!) }
+    var p: [String: Any] = ["salt": salt.base64EncodedString(), "hash": hashPin(new, salt), "failures": 0,
+                            "guarded": guarded ?? pin?["guarded"] as? Bool ?? false]
+    p["phone"] = pin?["phone"]; p["phoneStep"] = pin?["phoneStep"]
+    pin = p; writeJSON(p, pinPath, mode: 0o600); allowed = nil
+    return nil
+}
+
+/// A right code from the paired phone allows one new PIN within 5 minutes, to whoever knows that code.
+var allowed: (code: String, until: Double)?
+
+func checkPhone(_ code: String) -> String? {
+    guard let secret = (pin?["phone"] as? String).flatMap(PhoneCode.secret) else { return "No phone is paired." }
+    let now = Date()
+    var step: Int?
+    if let e = attempt("code", "phoneFailures", "phoneLockUntil", { p in
+        step = PhoneCode.match(code, secret, at: now, used: p["phoneStep"] as? Int ?? 0); return step != nil
+    }) { return e }
+    pin?["phoneStep"] = step; writeJSON(pin!, pinPath, mode: 0o600)
+    allowed = (code, now.timeIntervalSince1970 + 300)
+    return nil
 }
 
 // MARK: blocking turned off for an hour or a day
@@ -119,6 +147,7 @@ func handle(_ req: [String: Any]) {
 
     switch op {
     case "forgot":
+        if pin?["phone"] != nil { return reply("This PIN is reset with a code from the paired phone.") }
         if pin?["guarded"] as? Bool == true { return reply("Only an administrator can reset this PIN.") }
         if var p = pin, p["resetAt"] == nil { p["resetAt"] = now + day; pin = p; writeJSON(p, pinPath, mode: 0o600) }
         reply(nil)
@@ -160,13 +189,25 @@ func handle(_ req: [String: Any]) {
         reply(nil)
     case "setPin":
         if let e = verify(given) { return reply(e) }
-        guard let new = req["new"] as? String, validPin(new) else { return reply("PIN must be 4 to 8 digits.") }
-        var salt = Data(count: 16)
-        _ = salt.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, 16, $0.baseAddress!) }
-        let p: [String: Any] = ["salt": salt.base64EncodedString(), "hash": hashPin(new, salt), "failures": 0,
-                                "guarded": req["guarded"] as? Bool ?? pin?["guarded"] as? Bool ?? false]
-        pin = p; writeJSON(p, pinPath, mode: 0o600)
+        reply(setPin(req["new"] as? String ?? "", guarded: req["guarded"] as? Bool))
+    case "pairPhone":
+        if let e = verify(given) { return reply(e) }
+        guard var p = pin else { return reply("There is no PIN yet.") }
+        guard let text = req["secret"] as? String, let secret = PhoneCode.secret(text),
+              let step = PhoneCode.match(req["code"] as? String ?? "", secret, at: Date(), used: 0) else { return reply("Wrong code. Type the one the phone shows now.") }
+        p["phone"] = text; p["phoneStep"] = step; p["phoneFailures"] = 0; p["phoneLockUntil"] = nil; p["resetAt"] = nil
+        pin = p; writeJSON(p, pinPath, mode: 0o600); allowed = nil
         reply(nil)
+    case "unpairPhone":
+        if let e = verify(given) { return reply(e) }
+        if var p = pin { p["phone"] = nil; p["phoneStep"] = nil; pin = p; writeJSON(p, pinPath, mode: 0o600) }
+        allowed = nil
+        reply(nil)
+    case "phoneCode":
+        reply(checkPhone(req["code"] as? String ?? ""))
+    case "phoneReset":
+        guard pin?["phone"] != nil, let a = allowed, a.until > now, a.code == req["code"] as? String else { return reply("The code has expired. Ask for a new one.") }
+        reply(setPin(req["new"] as? String ?? ""))
     case "guardPin":
         if let e = verify(given) { return reply(e) }
         guard var p = pin else { return reply("There is no PIN yet.") }
@@ -178,7 +219,7 @@ func handle(_ req: [String: Any]) {
         reply(nil)
     case "removePin":
         if let e = verify(given) { return reply(e) }
-        try? fm.removeItem(atPath: pinPath); pin = nil
+        try? fm.removeItem(atPath: pinPath); pin = nil; allowed = nil
         reply(nil)
     default:
         reply("Unknown command.")
@@ -187,7 +228,7 @@ func handle(_ req: [String: Any]) {
 
 func publishStatus() {
     let p = pin
-    var s: [String: Any] = ["pinSet": p != nil, "guarded": p?["guarded"] as? Bool ?? false]
+    var s: [String: Any] = ["pinSet": p != nil, "guarded": p?["guarded"] as? Bool ?? false, "phone": p?["phone"] != nil]
     if let lock = p?["lockUntil"] as? Double { s["lockUntil"] = lock }
     if let r = p?["resetAt"] as? Double { s["resetAt"] = r }
     writeJSON(s, statusPath, mode: 0o644)

@@ -75,6 +75,7 @@ let openRequest = Notification.Name("app.mast.open")
         let ws = NSWorkspace.shared.notificationCenter
         ws.addObserver(self, selector: #selector(appActivated), name: NSWorkspace.didActivateApplicationNotification, object: nil)
         ws.addObserver(self, selector: #selector(leaving), name: NSWorkspace.willPowerOffNotification, object: nil)
+        NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown, .scrollWheel]) { [weak self] e in self?.model.touched = Date(); return e }
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         signal(SIGUSR1, SIG_IGN)
         testSignal = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
@@ -119,7 +120,7 @@ let openRequest = Notification.Name("app.mast.open")
     func windowWillClose(_ n: Notification) {
         closeAsked = false
         window?.contentView = nil; window = nil
-        model.windowClosed()
+        model.lock()
         NSApp.setActivationPolicy(.accessory)
     }
 
@@ -176,6 +177,7 @@ let openRequest = Notification.Name("app.mast.open")
 
     func tick() {
         let now = Date()
+        if NSApp.modalWindow == nil { model.lockIfIdle(now) } else { model.touched = now }   // clicks in the app chooser do not reach us
         guard onConsole() else {
             if active {
                 active = false

@@ -93,6 +93,18 @@ Check("an empty clock battery gives nothing", !p.Roll(new DateTimeOffset(2001, 1
 p.Day = "2030-01-01";
 Check("a wrong clock is corrected", p.Roll(At(2, 12)) && p.Left() == 2 && p.Roll(At(3, 12)) && p.Left() == 3);
 
+byte[] key = [.. "12345678901234567890"u8];   // RFC 6238, appendix B
+Same("known codes of an authenticator", new long[] { 59, 1111111109, 1234567890, 20000000000 }.Select(t => PhoneCode.Code(key, t / 30)), "287082", "081804", "005924", "353130");
+Check("the key as text", PhoneCode.Text(key) == "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" && PhoneCode.Secret(PhoneCode.Text(key))!.SequenceEqual(key) && PhoneCode.Secret("GEZDGNBV") == null && PhoneCode.Secret("gezd!") == null);
+var hundred = PhoneCode.Code(key, 100);
+Check("a code works once and not for long", PhoneCode.Match(hundred, key, 3000, 0) == 100 && PhoneCode.Match(hundred, key, 3000, 100) == null && PhoneCode.Match(hundred, key, 3059, 0) == 100 && PhoneCode.Match(hundred, key, 3060, 0) == null);
+var locked = Pin.Create("1234", false);
+Check("a phone is paired with a right code only", locked.Pair(PhoneCode.Text(key), "000000", 3000) != null && locked.Phone == null && locked.Pair(PhoneCode.Text(key), hundred, 3000) == null && locked.VerifyPhone(hundred, 3000) != null);
+for (var i = 0; i < 5; i++) locked.Verify("0000", 3000);
+Check("mistakes with the PIN do not lock the phone", locked.Verify("1234", 3000) != null && locked.VerifyPhone(PhoneCode.Code(key, 101), 3000) == null);
+for (var i = 0; i < 5; i++) locked.VerifyPhone("000000", 3000);
+Check("five wrong codes do", locked.VerifyPhone(PhoneCode.Code(key, 102), 3030) != null && locked.VerifyPhone(PhoneCode.Code(key, 131), 3930) == null);
+
 HashSet<string> none = [], chrome = ["chrome.exe"], zoom = ["Zoom.exe"], recorder = ["recorder.exe"];
 var calls = new CallTracker();
 Same("calls", [calls.Update(recorder, none, false, 0), calls.Update(chrome, chrome, false, 10), calls.Update(none, chrome, false, 800), calls.Update(none, chrome, false, 1000), calls.Update(none, zoom, false, 1001), calls.Update(none, none, true, 1002)],

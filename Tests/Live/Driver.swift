@@ -108,6 +108,34 @@ import SwiftUI
         await click(o, 150, 501); _ = await until(5) { m.offUntil == nil && !m.busy }
         m.tab = .settings; await nap(0.6); await click(o, 469, 482); await click(o, 590, 482)
         check("a new limit waits for the next day", await until(5) { m.nextLimit == 4 && m.unblockLimit == 3 }); shot(o, "limit")
+        func enter(_ s: String) async {
+            for k in s + "K" {
+                let i = "123456789<0K".firstIndex(of: k)!.utf16Offset(in: "123456789<0K")
+                await click(o, 408 + 72 * CGFloat(i % 3), top + 48 * CGFloat(i / 3))
+            }
+        }
+        var top: CGFloat = 0
+        m.tab = .overview; m.sheet = .create; await nap(0.8); top = 280
+        await enter("1234"); await nap(0.3); await enter("1234")
+        let set = await until(5) { m.sheet == .pair && !m.busy }; await nap(0.5); shot(o, "offer")
+        check("the first PIN offers to pair a phone, without asking for it again", set && m.pinSet && !m.locked)
+        await click(o, 480, 474); check("Not now locks the settings", m.sheet == nil && m.locked); shot(o, "locked")
+        await click(o, 150, 463); await click(o, 150, 501)
+        check("no way to unblock while the PIN locks", set && m.locked && m.sheet == nil && m.offUntil == nil && m.error == nil)
+
+        _ = await m.unlock("1234"); m.draft.work = 77
+        m.touched = Date().addingTimeInterval(-118); await nap(0.3); let still = !m.locked
+        let shut = await until(5) { m.locked && !m.changed }; check("two minutes without a click lock it again", still && shut)
+        _ = await m.unlock("1234"); m.sheet = .pair; m.touched = Date().addingTimeInterval(-300); await nap(1.5)
+        check("pairing has more time", !m.locked && m.sheet == .pair); m.sheet = nil
+
+        let secret = Data("12345678901234567890".utf8)
+        let paired = await m.pairPhone(secret, PhoneCode.code(secret, step: PhoneCode.step(at: Date()))); check("a phone is paired", paired && m.phone); m.lock()
+        m.sheet = .forgot; await nap(0.8); shot(o, "forgot"); top = 257
+        await enter(PhoneCode.code(secret, step: PhoneCode.step(at: Date()) + 1)); _ = await until(5) { !m.busy }; await nap(0.5); shot(o, "new-pin"); top = 280
+        await enter("5678"); await nap(0.3); await enter("5678")
+        let done = await until(5) { m.sheet == nil && !m.busy }; check("a forgotten PIN is set anew with the phone's code", done && m.locked)
+        check("the new PIN works", await m.unlock("5678"))
     }
 
     // Mast's own window is open: then macOS keeps its ordinary windows out of another app's full screen

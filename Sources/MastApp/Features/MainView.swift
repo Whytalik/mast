@@ -20,7 +20,7 @@ struct MainView: View {
                 OnboardingView(model: model)
             } }
             .disabled(model.sheet != nil).accessibilityHidden(model.sheet != nil)
-            if let s = model.sheet { PinSheet(model: model, mode: s) }
+            if let s = model.sheet { PinSheet(model: model, mode: s).id(s) }
         }
         .ignoresSafeArea()
         .frame(minWidth: 860, minHeight: 600)
@@ -107,8 +107,8 @@ struct PassView: View {
             VStack(spacing: Space.s) {
                 if model.offUntil != nil {
                     Button { Task { await model.blockAgain() } } label: { Text("Block again").frame(maxWidth: .infinity) }.disabled(model.busy)
-                } else {
-                    Button { if model.locked { model.sheet = .disable } else { Task { _ = await model.disableBlocking() } } } label: {
+                } else if !model.locked {
+                    Button { Task { await model.disableBlocking() } } label: {
                         Text(model.unblocksLeft > 0 ? "Unblock 1 h (\(model.unblocksLeft) left)" : "No unblocks left").lineLimit(1).frame(maxWidth: .infinity)
                     }
                     .disabled(model.unblocksLeft == 0 || model.busy)

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Pair a phone** to reset a forgotten PIN. Someone you trust scans a QR code with an authenticator app such as Google Authenticator, and from then on only the 6 digits on their phone, or an administrator, reset the PIN; waiting 24 hours no longer does. One phone at a time, and it works without the internet.
+- The settings lock again after 2 minutes without a click or a key. Changes that are not saved by then are dropped.
+- With a PIN, "Unblock 1 h" and "Day off" are hidden until it is entered.
 - "Disable blocking" is now **Unblock 1 h**, and there are three a day. Choose another number, 0 to 5, in the settings: once a day, and it counts from the next 04:00.
 - **Block again** closes everything before the hour is over, without the PIN.
 - **Day off** opens everything until 04:00, for holidays. There are five a year.

@@ -17,7 +17,7 @@ Two versions were tried before this one: a heavy board with a white boarding pas
 
 1. Decide once, calmly. Settings are for the calm moment, enforcement for the weak one.
 2. Say what will happen before it happens, and never cost anyone their work.
-3. Strictness does not weaken: no close button on a break, two postponements. The ways out are counted: an hour with everything open and no breaks, three times a day, and five days off a year. Both are behind the PIN if there is one, and over by themselves. A looser limit counts only from the next day; closing again is always one click.
+3. Strictness does not weaken: no close button on a break, two postponements. The ways out are counted: an hour with everything open and no breaks, three times a day, and five days off a year. With a PIN both stay hidden until it is entered; both are over by themselves. A looser limit counts only from the next day; closing again is always one click.
 4. Be honest about the ways around Mast.
 5. The same respect for a person who limits themselves and for a child whose Mac was set up by a parent.
 
@@ -60,7 +60,7 @@ Steps 4, 8, 14, 22, 36 (`Space`). Corners 5, the pass 12. No shadows and no grad
 | `Stepper2` | minutes with minus and plus, in steps |
 | `TimeStrip` | a day as a line with two handles, 15 minute steps; the night line is blue and starts at noon so that the night is one piece |
 | `BoardField` | text field |
-| `PinSheet` | a pad for 4 to 8 digits, also from the keyboard |
+| `PinSheet` | a pad for 4 to 8 digits, or the 6 of a paired phone, also from the keyboard. The QR code beside it is the one light area, 164 points: not every phone reads a dark one |
 | `PassShape`, `TearLine` | the pass |
 
 Keep the system control underneath (a `ButtonStyle`, a `ToggleStyle`), or give a full accessibility replacement. A focused control has a yellow ring.

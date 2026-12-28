@@ -49,6 +49,15 @@ static class ServiceTest
             check("the reset can be called off", await Error("cancelReset") == "" && (await Ask("state"))["resetAt"] == null);
             check("a guarded PIN is not reset", await Error("guardPin", new() { ["pin"] = "1234", ["value"] = true }) == "" && await Error("forgot") != "");
 
+            var secret = PhoneCode.Text([.. "12345678901234567890"u8]);
+            string Code(int later) => PhoneCode.Code([.. "12345678901234567890"u8], PhoneCode.Step(DateTimeOffset.UtcNow.ToUnixTimeSeconds()) + later);
+            check("a phone is paired with the PIN", await Error("pairPhone", new() { ["secret"] = secret, ["code"] = Code(0) }) != "" && await Error("pairPhone", new() { ["pin"] = "1234", ["secret"] = secret, ["code"] = Code(0) }) == ""
+                && await Ask("state") is var paired && (bool)paired["phone"]! && !paired.ToJsonString().Contains(secret) && await Error("forgot") != "");
+            var next = Code(1);
+            check("its code sets a new PIN, once", await Error("phoneReset", new() { ["code"] = next, ["new"] = "1234" }) != "" && await Error("phoneCode", new() { ["code"] = next }) == ""
+                && await Error("phoneReset", new() { ["code"] = next, ["new"] = "1234" }) == "" && await Error("phoneReset", new() { ["code"] = next, ["new"] = "9999" }) != "" && await Error("check", new() { ["pin"] = "1234" }) == "");
+            check("unpaired with the PIN", await Error("unpairPhone") != "" && await Error("unpairPhone", new() { ["pin"] = "1234" }) == "" && !(bool)(await Ask("state"))["phone"]!);
+
             check("blocking off needs the PIN", await Error("disable") != "" && await Error("disable", new() { ["pin"] = "1234" }) == "");
             check("everything opens", await Soon(() => Hosts() == original) && await Soon(() => Blocked(@"Google\Chrome") is ["admin.example"]));
             check("blocked again without the PIN", await Error("enable") == "" && await Soon(() => Hosts().Contains("youtube.com")) && (int)(await Ask("state"))["unblocksLeft"]! == 2);
