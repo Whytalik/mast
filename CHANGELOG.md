@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.4.0 (2026-12-28)
 
 - **Pair a phone** to reset a forgotten PIN. Someone you trust scans a QR code with an authenticator app such as Google Authenticator, and from then on only the 6 digits on their phone, or an administrator, reset the PIN; waiting 24 hours no longer does. One phone at a time, and it works without the internet.
 - The settings lock again after 2 minutes without a click or a key. Changes that are not saved by then are dropped.
