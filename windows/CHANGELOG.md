@@ -1,6 +1,6 @@
 # Changes in Mast for Windows
 
-## Unreleased
+## 0.3.0 (2027-01-02)
 
 - **Eye rest**, off until you switch it on in the settings: every 20 minutes a banner in the middle of the screen reminds you to look far away and close your eyes for a moment. It goes away after 20 seconds and does not stop you from working. It never comes during a call. Choose how often and for how long.
 
