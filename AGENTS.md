@@ -9,7 +9,7 @@ Mast — a macOS self-control tool: 50/10 work/break timer, site blocking via `/
 ```
 ./scripts/build.sh       # swift build both binaries into build/, assemble + ad-hoc sign build/Mast.app
 ./scripts/test-daemon.sh   # daemon end to end on temporary files, 77 checks, ~40 s
-./scripts/test-app.sh      # the real app driven with clicks, 59 checks, ~2 min; covers the screen at times. With names it runs only those: window apps access full
+./scripts/test-app.sh      # the real app driven with clicks, 65 checks, ~2 min; covers the screen at times. With names it runs only those: window apps access full
 ./scripts/build.sh && build/mast --render build/screens   # every screen as a PNG
 swift test               # MastCore; needs Xcode, not only the Command Line Tools
 ./scripts/install.sh     # sudo; copies to /Applications and /Library, (re)loads LaunchDaemon + LaunchAgent
@@ -32,7 +32,7 @@ App log: `~/Library/Logs/Mast.log`.
 
 Two programs that talk only through files, and a library both use:
 
-- **`Sources/MastCore`** — pure rules, time is passed in: `Config.swift` (the `blocks.json` model and its `sanitized()`), `Schedule.swift` (`inRange`), `NightState.swift`, `HostsFile.swift`, `Board.swift` (events on Overview), `Pauses.swift` (how often blocking may be turned off), `PhoneCode.swift` (codes of the paired phone), `AppSleep.swift`, `CallTracker.swift`.
+- **`Sources/MastCore`** — pure rules, time is passed in: `Config.swift` (the `blocks.json` model and its `sanitized()`), `Schedule.swift` (`inRange`), `NightState.swift`, `HostsFile.swift`, `Board.swift` (events on Overview), `Pauses.swift` (how often blocking may be turned off), `PhoneCode.swift` (codes of the paired phone), `AppSleep.swift`, `CallTracker.swift`, `EyeRest.swift` (when the eye rest banner comes).
 - **`Sources/MastApp`** — menu bar agent (`LSUIElement`), a LaunchAgent in every logged-in GUI session. `App/AppDelegate.swift` has the timer, menu, overlays and night handling; `App/AppModel.swift` what the window shows; `DesignSystem/`, `Features/`, `System/`. It never writes root-owned config; it asks the daemon. One instance per user (lock file): launchd starts it with `--background`, a start by hand opens the window.
 - **`Sources/MastDaemon`** — root LaunchDaemon, 1-second loop that a request cuts short: requests, `tickNight()` and `tickApps()` every tick (`AppSleep` decides: SIGSTOP for listed apps that are open, SIGCONT later, SIGKILL only within 10 s of an app being opened; `AppGate` gives 60 s when a group closes), `slowCycle()` every 20 ticks (PIN reset expiry, `status.json`, time zone, the `/etc/hosts` section between the `# >>> mast-blocks` / `# <<< mast-blocks` markers including the Private Relay switch, DNS cache, policies for six Chromium browsers in `/Library/Managed Preferences`: `DnsOverHttpsMode=off` and `URLBlocklist` with the closed sites and `adult-popular.txt`, what Mast added is remembered in `policy-sites.json`; `WebsiteFilter` for Firefox, only adult sites, because Firefox reads it at start). `--remove` undoes the hosts section and the policies.
 
@@ -59,6 +59,8 @@ A paired phone (`PhoneCode`, TOTP) replaces the 24-hour reset: `phoneCode` spend
 The app forgets the entered PIN after 2 minutes without a click or key in its window (`lockIfIdle`), 10 while a phone is being paired. Unblock and Day off are hidden while it is locked.
 
 `Pauses` in MastCore counts them: 3 unblocks a day (`setLimit`, 0 to 5, once a day, valid from the next day) and 5 days off a calendar year. A day begins at 04:00. `enable` ends a pause early without the PIN; the pause stays used.
+
+Eye rest is off by default and belongs to the user alone (`eyeRest`, `eyeEvery`, `eyeSeconds` in the user defaults, no PIN). It is only a reminder: the banner takes no focus and no clicks, and it comes only while breaks run and never during a call, whatever `deferCalls` says. It goes at once when a call, free time, the night or an unblock begins.
 
 Menu bar titles stay as short as "50 min": macOS hides an item that does not fit beside the notch.
 

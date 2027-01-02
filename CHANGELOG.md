@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Eye rest**, off until you switch it on in the settings: every 20 minutes a banner in the middle of the screen reminds you to look far away and close your eyes for a moment. It goes away after 20 seconds and does not stop you from working. It never comes during a call. Choose how often and for how long.
+
 ## 1.4.0 (2026-12-28)
 
 - **Pair a phone** to reset a forgotten PIN. Someone you trust scans a QR code with an authenticator app such as Google Authenticator, and from then on only the 6 digits on their phone, or an administrator, reset the PIN; waiting 24 hours no longer does. One phone at a time, and it works without the internet.

@@ -26,8 +26,9 @@ Model Sample()
     return m;
 }
 
-void Shoot(string name, Window w)
+void Shoot(string name, Window w, double height = 0)
 {
+    if (height > 0) w.Height = height;
     w.Show();
     for (var i = 0; i < 5; i++) { Dispatcher.UIThread.RunJobs(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(); }
     w.CaptureRenderedFrame()!.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
@@ -48,6 +49,7 @@ Shoot("locked", Main(m => { m.Tab = "Blocks"; m.SessionPin = null; }));
 Shoot("changed", Main(m => { m.Tab = "Settings"; m.Draft.Work = 45; }));
 Shoot("pin", Main(m => { m.SessionPin = null; m.Sheet = Sheet.Enter; }));
 Shoot("settings-pin", Main(m => { m.Tab = "Settings"; m.Phone = true; }));
+Shoot("settings-eyes", Main(m => { m.Tab = "Settings"; m.State.EyeRest = true; }), 1500);
 Shoot("settings-no-pin", Main(m => { m.Tab = "Settings"; m.PinSet = false; m.SessionPin = null; }));
 Shoot("pair", Main(m => { m.Secret = [.. "12345678901234567890"u8]; m.Sheet = Sheet.Pair; }));
 Shoot("forgot", Main(m => { m.SessionPin = null; m.Phone = true; m.Sheet = Sheet.Forgot; }));
@@ -55,6 +57,7 @@ for (var i = 0; i < 3; i++) { var w = Main(m => { m.Saved.SetupDone = m.Draft.Se
 var ticket = Overlay.Picture("9:58", Exercises.All[0], "14:50", 2);
 Shoot("break", new Window { Width = 1280, Height = 800, Background = Ink.Screen, Content = ticket });
 Shoot("hint", new Window { SizeToContent = SizeToContent.WidthAndHeight, Background = Ink.Screen, Content = Hint.Face("Break in 5 min") });
+Shoot("eye-rest", new Window { Width = 1280, Height = 800, Background = Ink.Screen, Content = Banner.Face() });
 MastApp.Picture(256).Save(Path.Combine(folder, "icon.png"), new PngBitmapEncoderOptions());
 
 static void WriteIcon(string file)

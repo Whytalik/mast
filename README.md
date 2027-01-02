@@ -59,6 +59,7 @@ Odysseus had himself tied to the mast before the sirens began to sing. Mast work
 - **Never in the middle of a call.** Mast shows that it sees the call, and in which app, and waits as long as it takes, also when you are muted. It is built for Zoom, Teams, Webex, FaceTime, Slack, Discord and calls in the browser.
 - **It notices when you were away.** If you have already left the Mac for as long as a break, the countdown starts again.
 - **Video and music pause** and go on afterwards.
+- **Eye rest, if you want it.** Every 20 minutes a banner reminds you to look far away for a moment. It does not stop you from working.
 - **Dark at all hours,** so a late break does not light up the room.
 
 ### Sites and apps, closed together

@@ -337,6 +337,10 @@ sealed class MainWindow : Window
                 Own("Pause video when a break starts", s.PauseVideo, v => s.PauseVideo = v), Own("Resume it afterwards", s.ResumeVideo, v => s.ResumeVideo = v),
                 Own("Wait until a call is over", s.DeferCalls, v => s.DeferCalls = v), Own("Tell me 5 minutes before", s.Warn, v => s.Warn = v),
                 new InkButton("Try a 15 second break", breaks.Try) { Name = "try", HorizontalAlignment = HorizontalAlignment.Left }),
+            Ui.Card(Ui.Heading("Eye rest", "A banner in the middle of the screen now and then, while you work. It goes away by itself, and you can go on typing."),
+                Own("Remind me to rest my eyes", s.EyeRest, v => { s.EyeRest = v; Draw(); }),
+                s.EyeRest ? Ui.Row(36, Controls.Stepper("Every", s.EyeEvery, 10, 60, 5, v => { s.EyeEvery = v; s.Save(); }), Controls.Stepper("For", s.EyeSeconds, 10, 60, 5, v => { s.EyeSeconds = v; s.Save(); }, "seconds")) : null,
+                new InkButton("Try it", breaks.TryEyes) { Name = "try eyes", HorizontalAlignment = HorizontalAlignment.Left }),
             Ui.Card(Ui.Heading("Test version " + typeof(MainWindow).Assembly.GetName().Version!.ToString(3), "Apps and night time are not in Mast for Windows yet. Tell us what does not work."),
                 Ui.Row(8, new InkButton("Report a problem", () => Launcher.LaunchUriAsync(new("https://github.com/Whytalik/mast/issues"))) { HorizontalAlignment = HorizontalAlignment.Left }))]);
     }

@@ -7,6 +7,9 @@ struct SettingsView: View {
     @AppStorage("resumeVideo") private var resumeVideo = true
     @AppStorage("deferCalls") private var deferCalls = true
     @AppStorage("warn") private var warn = true
+    @AppStorage("eyeRest") private var eyeRest = false
+    @AppStorage("eyeEvery") private var eyeEvery = 20
+    @AppStorage("eyeSeconds") private var eyeSeconds = 20
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
@@ -50,6 +53,23 @@ struct SettingsView: View {
                     Button("Try a 15 second break") { model.testBreak() }.buttonStyle(PlainButton())
                 }
                 .toggleStyle(InkToggle())
+                Panel {
+                    Heading("Eye rest", "A banner in the middle of the screen now and then, while you work. It goes away by itself, and you can go on typing.")
+                    Toggle("Remind me to rest my eyes", isOn: $eyeRest).toggleStyle(InkToggle())
+                    if eyeRest {
+                        HStack(spacing: Space.xl) {
+                            VStack(alignment: .leading, spacing: Space.s) {
+                                Text("Every").font(Face.text()).foregroundStyle(Ink.soft)
+                                Stepper2(label: "Eye rest every", unit: "minutes", value: $eyeEvery, range: 10...60)
+                            }
+                            VStack(alignment: .leading, spacing: Space.s) {
+                                Text("For").font(Face.text()).foregroundStyle(Ink.soft)
+                                Stepper2(label: "Eye rest for", unit: "seconds", value: $eyeSeconds, range: 10...60)
+                            }
+                        }
+                    }
+                    Button("Try it") { model.testEyeRest() }.buttonStyle(PlainButton())
+                }
                 Panel {
                     Heading("Support Mast", "Free and made by one person. A star helps others find it, a donation keeps it going.")
                     HStack(spacing: Space.s) {

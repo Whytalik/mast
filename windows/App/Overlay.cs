@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -116,6 +117,57 @@ static class Hint
         shown.Add(w);
         w.Show();
         DispatcherTimer.RunOnce(() => { shown.Remove(w); w.Close(); }, TimeSpan.FromSeconds(8));
+    }
+
+    public static void Clear() { foreach (var w in shown.ToList()) w.Close(); shown.Clear(); }
+}
+
+/// The reminder to rest the eyes, in the middle of every display. Takes no focus, and clicks go through to what is under it.
+static partial class Banner
+{
+    const int ExStyle = -20, Transparent = 0x20, Layered = 0x80000, NoActivate = 0x8000000, Opaque = 2;
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static partial nint GetStyle(nint window, int index);
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static partial nint SetStyle(nint window, int index, nint value);
+    [LibraryImport("user32.dll")] private static partial int SetLayeredWindowAttributes(nint window, uint key, byte alpha, uint flags);
+
+    const string Title = "Rest your eyes", Advice = "Look 6 m away or further, and close them fully a few times.";
+    static readonly List<Window> shown = [];
+
+    public static Control Face() => new Border
+    {
+        Width = 720, Height = 120, Background = Ink.Raised, BorderBrush = Ink.Line, BorderThickness = new(1), CornerRadius = new(12),
+        Child = Ui.Row(22, Ui.Icon(Glyph.Eye, 28, Ink.Signal), Ui.Column(4, Ui.Text(Title, 22, strong: true), Ui.Soft(Advice, 17)).With(c => c.VerticalAlignment = VerticalAlignment.Center))
+            .With(r => { r.HorizontalAlignment = HorizontalAlignment.Center; AutomationProperties.SetLiveSetting(r, AutomationLiveSetting.Polite); }),
+    };
+
+    public static void Say(int seconds)
+    {
+        Clear();
+        State.Log("eye rest");
+        var probe = new Window();
+        var screens = probe.Screens.All.ToList();
+        probe.Close();
+        foreach (var s in screens)
+        {
+            var w = new Window
+            {
+                Title = Title, WindowDecorations = WindowDecorations.None, Topmost = true, ShowInTaskbar = false, ShowActivated = false, CanResize = false, Width = 720, Height = 120,
+                Background = Brushes.Transparent, TransparencyLevelHint = [WindowTransparencyLevel.Transparent], WindowStartupLocation = WindowStartupLocation.Manual, Content = Face(), IsHitTestVisible = false,
+                Position = new(s.Bounds.Center.X - (int)(360 * s.Scaling), s.Bounds.Center.Y - (int)(60 * s.Scaling)),
+            };
+            w.Opened += (_, _) => LetClicksThrough(w);
+            shown.Add(w);
+            w.Show();
+        }
+        var mine = shown.ToList();
+        DispatcherTimer.RunOnce(() => { foreach (var w in mine.Where(shown.Remove)) w.Close(); }, TimeSpan.FromSeconds(seconds));
+    }
+
+    static void LetClicksThrough(Window w)
+    {
+        if (w.TryGetPlatformHandle()?.Handle is not { } h || h == 0) return;
+        SetStyle(h, ExStyle, GetStyle(h, ExStyle) | Transparent | Layered | NoActivate);
+        SetLayeredWindowAttributes(h, 0, 255, Opaque);
     }
 
     public static void Clear() { foreach (var w in shown.ToList()) w.Close(); shown.Clear(); }

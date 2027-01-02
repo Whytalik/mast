@@ -49,6 +49,7 @@ enum Tab: String, CaseIterable { case overview = "Overview", sites = "Blocks", n
     @Published var doneToday = 0
     var takeBreak: () -> Void = {}
     var testBreak: () -> Void = {}
+    var testEyeRest: () -> Void = {}
 
     var locked: Bool { pinSet && sessionPin == nil }
     var changed: Bool { draft != saved }

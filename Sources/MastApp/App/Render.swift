@@ -76,6 +76,11 @@ import SwiftUI
     let later = model(.settings); later.nextLimit = 5
     shot("settings-limit", NSSize(width: 960, height: 1100), MainView(model: later))
     shot("settings-end", NSSize(width: 960, height: 1100), MainView(model: model(.settings)))
+    shot("eye-rest", NSSize(width: 1440, height: 900), EyeRestBanner().frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.screen))
+    let eyes = UserDefaults.standard.object(forKey: "eyeRest")
+    UserDefaults.standard.set(true, forKey: "eyeRest")
+    shot("settings-eyes", NSSize(width: 960, height: 1500), MainView(model: model(.settings)))
+    UserDefaults.standard.set(eyes, forKey: "eyeRest")
     shot("hint", NSSize(width: 420, height: 90), Hint(text: "Break in 5 min"))
     shot("menu", NSSize(width: 332, height: 380), MenuPanelView(model: model(.overview), takeBreak: {}, open: {}))
     shot("icons", NSSize(width: 290, height: 180), IconGrid(chosen: "film") { _ in })

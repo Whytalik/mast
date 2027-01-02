@@ -71,6 +71,24 @@ import SwiftUI
         check("Open Mast on the panel opens the window", app.window != nil)
         app.window?.close()
 
+        let kept = app.due, front = NSWorkspace.shared.frontmostApplication
+        app.prefs.set(true, forKey: "eyeRest"); app.prefs.set(5, forKey: "eyeSeconds")
+        app.due = Date().addingTimeInterval(1500); app.eyes = EyeRest(since: Date().timeIntervalSince1970 - 1200)
+        let came = await until(4) { app.eyeBanners.count == NSScreen.screens.count }
+        if let b = app.eyeBanners.first { shot(b, "eye-rest") }
+        check("eye rest on every screen, without taking the focus", came && app.eyeBanners.allSatisfy { $0.isVisible && !$0.isKeyWindow } && NSWorkspace.shared.frontmostApplication == front)
+        check("and it goes away by itself", await until(8) { app.eyeBanners.isEmpty })
+        func call() { _ = app.calls.update(microphone: ["us.zoom.xos"], sound: [], camera: false, now: Date().timeIntervalSince1970) }
+        app.prefs.set(30, forKey: "eyeSeconds"); app.prefs.set(false, forKey: "deferCalls")
+        call(); _ = await until(5) { app.inCall }
+        app.eyes = EyeRest(since: Date().timeIntervalSince1970 - 1200); await nap(2.5)
+        check("no eye rest during a call, also when breaks do not wait", app.inCall && app.eyeBanners.isEmpty)
+        app.calls = CallTracker(); check("it comes after the call", await until(6) { !app.inCall && !app.eyeBanners.isEmpty })
+        call(); check("and goes when a call begins", await until(5) { app.inCall && app.eyeBanners.isEmpty })
+        app.calls = CallTracker(); _ = await until(5) { !app.inCall }
+        for k in ["eyeRest", "eyeSeconds", "deferCalls"] { app.prefs.removeObject(forKey: k) }
+        app.due = kept
+
         app.start(600); await nap(0.8)
         check("break on every screen", app.windows.count == NSScreen.screens.count)
         NSApp.hide(nil)
@@ -93,7 +111,9 @@ import SwiftUI
 
         app.openWindow(); await nap(0.8)
         guard let o = app.window else { return check("window opens again", false) }
+        app.showEyeRest(); let shown = !app.eyeBanners.isEmpty
         await click(o, 150, 463); check("unblocking works without a PIN", await until(5) { m.offUntil != nil && !m.busy && m.unblocksLeft == 2 })
+        check("unblocking ends eye rest", await until(4) { shown && app.eyeBanners.isEmpty })
         await nap(1.2); shot(o, "off"); let end = m.offUntil
         await click(o, 150, 463); await nap(1.5); check("a second click changes nothing", m.offUntil == end && m.error == nil && m.unblocksLeft == 2)
         m.showOff([:]); check("the unblock lasts while the service is silent, as after sleep", m.offUntil == end)

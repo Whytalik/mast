@@ -105,6 +105,22 @@ struct Hint: View {
     }
 }
 
+struct EyeRestBanner: View {
+    static let title = "Rest your eyes", advice = "Look 6 m away or further, and close them fully a few times."
+    var body: some View {
+        HStack(spacing: Space.l) {
+            Image(systemName: "eye").font(.system(size: 28)).foregroundStyle(Ink.signal).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(Self.title).font(Face.text(22, strong: true)).foregroundStyle(Ink.text)
+                Text(Self.advice).font(Face.text(17)).foregroundStyle(Ink.soft)
+            }
+        }
+        .frame(width: 720, height: 120)
+        .background(RoundedRectangle(cornerRadius: Radius.pass).fill(Ink.raised).stroke(Ink.line))
+        .padding(1).fixedSize().preferredColorScheme(.dark)
+    }
+}
+
 /// A panel, because an ordinary window stays out of another app's full screen while the window of Mast is open.
 final class OverlayWindow: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -131,10 +147,19 @@ final class OverlayWindow: NSPanel {
 }
 
 @MainActor func cornerPanel<V: View>(_ view: V, below: CGFloat?, clicks: Bool) -> NSPanel? {
-    guard let screen = NSScreen.main else { return nil }
+    guard let f = NSScreen.main?.visibleFrame else { return nil }
+    return floatingPanel(view, clicks: clicks) { NSPoint(x: f.maxX - $0.width - 16, y: (below ?? f.maxY - 4) - $0.height - 8) }
+}
+
+/// In the middle of every display. Takes no focus, and clicks go through to what is under it.
+@MainActor func bannerPanels<V: View>(_ view: V) -> [NSPanel] {
+    NSScreen.screens.map { s in floatingPanel(view, clicks: false) { NSPoint(x: s.frame.midX - $0.width / 2, y: s.frame.midY - $0.height / 2) } }
+}
+
+@MainActor private func floatingPanel<V: View>(_ view: V, clicks: Bool, at origin: (NSSize) -> NSPoint) -> NSPanel {
     let host = NSHostingView(rootView: view)
-    let size = host.fittingSize, f = screen.visibleFrame
-    let p = NSPanel(contentRect: NSRect(x: f.maxX - size.width - 16, y: (below ?? f.maxY - 4) - size.height - 8, width: size.width, height: size.height),
+    let size = host.fittingSize
+    let p = NSPanel(contentRect: NSRect(origin: origin(size), size: size),
                     styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     p.isReleasedWhenClosed = false
     p.level = .screenSaver

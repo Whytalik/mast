@@ -32,6 +32,9 @@ let openRequest = Notification.Name("app.mast.open")
     var windows: [NSWindow] = []
     var nightTicket: NSPanel?
     var supportTicket: NSPanel?
+    var eyes = EyeRest()
+    var eyeBanners: [NSPanel] = []
+    var eyesQuiet = false
     var breakView: BreakScreen?
     var calls = CallTracker()
     var inCall = false
@@ -54,9 +57,10 @@ let openRequest = Notification.Name("app.mast.open")
     var doneToday: Int { shared.string(forKey: "day") == today ? shared.integer(forKey: "done") : 0 }
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        prefs.register(defaults: ["pauseVideo": true, "resumeVideo": true, "deferCalls": true, "warn": true])
+        prefs.register(defaults: ["pauseVideo": true, "resumeVideo": true, "deferCalls": true, "warn": true, "eyeEvery": 20, "eyeSeconds": 20])
         model.takeBreak = { [weak self] in self?.breakNow() }
         model.testBreak = { [weak self] in self?.tryBreak() }
+        model.testEyeRest = { [weak self] in self?.showEyeRest() }
         model.refresh()
         due = Date().addingTimeInterval(work)
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -182,7 +186,8 @@ let openRequest = Notification.Name("app.mast.open")
             if active {
                 active = false
                 windows.forEach { $0.close() }; windows = []
-                closeNight(); closeSupport()
+                closeNight(); closeSupport(); closeEyeRest()
+                eyes = EyeRest()
                 breakEnd = nil; demo = false
                 closeToasts()
                 log("session in background, countdown stopped")
@@ -227,6 +232,7 @@ let openRequest = Notification.Name("app.mast.open")
                 if due.timeIntervalSince(now) < work - 2 { log(slept ? "reset: sleep" : "reset: idle") }
                 due = now.addingTimeInterval(work)
                 postponed = 0
+                eyes = EyeRest()
             } else if !runs {   // unblocked: the countdown stands still, or an unblock would put off every break
                 due = max(due.addingTimeInterval(passed), now.addingTimeInterval(60))
                 if warned { closeToasts(); warned = false }
@@ -242,6 +248,11 @@ let openRequest = Notification.Name("app.mast.open")
             }
             if due.timeIntervalSince(now) > 300 { warned = false }
         }
+        let quiet = !runs || inCall
+        if quiet && !eyesQuiet { closeEyeRest() }   // only when it begins, so that "Try it" works at any time
+        eyesQuiet = quiet
+        if eyes.due(now: now.timeIntervalSince1970, every: prefs.double(forKey: "eyeEvery") * 60, runs: prefs.bool(forKey: "eyeRest") && runs && breakEnd == nil,
+                    waits: inCall, breakIn: due.timeIntervalSince(now)) { showEyeRest() }
         showState(now, night: night, free: free, runs: runs, nightEnd: ns["to"] as? String ?? config.night.to)
         if let was = wasFree, free, !was, breakEnd == nil, let end = freeEnd(now) { showToast("Free time until " + hhmm(end)) }
         wasFree = free
@@ -330,7 +341,7 @@ let openRequest = Notification.Name("app.mast.open")
     // MARK: break
 
     func start(_ length: TimeInterval) {
-        closeSupport()
+        closeSupport(); closeEyeRest()
         let end = Date().addingTimeInterval(length)
         breakEnd = end
         log(demo ? "test break" : "break started")
@@ -472,7 +483,29 @@ let openRequest = Notification.Name("app.mast.open")
 
     @objc func screensChanged() {
         if !windows.isEmpty, let v = breakView { let old = windows; windows = OverlayWindow.cover(v, fade: false); old.forEach { $0.close() } }
-        closeNight()
+        closeNight(); closeEyeRest()
+    }
+
+    // MARK: eye rest, a banner that leaves everything usable
+
+    func showEyeRest() {
+        guard breakEnd == nil else { return }
+        closeEyeRest()
+        let shown = bannerPanels(EyeRestBanner())
+        eyeBanners = shown
+        log("eye rest")
+        announce(EyeRestBanner.title + ". " + EyeRestBanner.advice)
+        DispatchQueue.main.asyncAfter(deadline: .now() + prefs.double(forKey: "eyeSeconds")) { [weak self] in
+            shown.forEach { $0.close() }
+            self?.eyeBanners.removeAll { shown.contains($0) }
+        }
+    }
+
+    func closeEyeRest() { eyeBanners.forEach { $0.close() }; eyeBanners = [] }
+
+    func announce(_ message: String) {
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 
     // MARK: hint in the top right corner, does not take focus
@@ -483,8 +516,7 @@ let openRequest = Notification.Name("app.mast.open")
         guard let p = cornerPanel(Hint(text: message), below: (toasts.last ?? nightTicket)?.frame.minY, clicks: false) else { return }
         toasts.append(p)
         log("hint: \(message)")
-        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
-                             userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+        announce(message)
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in p.close(); self?.toasts.removeAll { $0 === p } }
     }
 }

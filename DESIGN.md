@@ -71,6 +71,8 @@ The break shows a dark ticket (`ground`) on almost black (`screen`), with a stub
 
 The night does not cover the screen: a small ticket in the top right corner counts down the last minute, and the apps stay within reach.
 
+The reminder to rest the eyes is a wide `raised` banner in the middle of every display, without a button or a countdown: whoever follows it does not look at the screen. Work goes on under it.
+
 ## Motion
 
 Things move only when a fact changes, for 0.15–0.25 s. With Reduce Motion nothing moves and overlays appear at once.

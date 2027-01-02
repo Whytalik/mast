@@ -116,5 +116,18 @@ Same("a short gap does not end the call", [calls.Update(discord, discord, false,
 Same("no hint before a break that waits", [CallTracker.BreakHint(301, false), CallTracker.BreakHint(300, false), CallTracker.BreakHint(300, true), CallTracker.BreakHint(130, false)],
     null, "Break in 5 min", null, "Break in 3 min");
 
+int[] Reminders(int last, int every = 20, Func<int, bool>? runs = null, Func<int, bool>? waits = null)
+{
+    var e = new EyeRest();
+    return [.. Enumerable.Range(0, last + 1).Where(m => e.Due(m * 60, every * 60, runs?.Invoke(m) ?? true, waits?.Invoke(m) ?? false, (50 - m) * 60))];
+}
+Same("eyes rest twice before a break", Reminders(50), 20, 40);
+Same("quiet close to a break", [Reminders(50, 45).Length, Reminders(50, 46).Length], 1, 0);
+Check("a late tick five minutes before a break still reminds", new EyeRest(0).Due(1200.9, 1200, true, false, 299.1));
+Same("eye rest waits for the end of a call", Reminders(45, waits: m => m is >= 15 and <= 30), 31);
+Same("eye rest starts again after a pause", Reminders(45, runs: m => m != 10), 31);
+var eyes = new EyeRest(5000);
+Same("a clock set back starts eye rest again", [eyes.Due(100, 600, true, false, 3000), eyes.Due(699, 600, true, false, 3000), eyes.Due(700, 600, true, false, 3000)], false, false, true);
+
 Console.WriteLine(failed == 0 ? "all passed" : $"{failed} failed");
 return failed;

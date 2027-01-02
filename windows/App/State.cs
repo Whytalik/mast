@@ -15,6 +15,9 @@ sealed class State
     public bool ResumeVideo { get; set; } = true;
     public bool DeferCalls { get; set; } = true;
     public bool Warn { get; set; } = true;
+    public bool EyeRest { get; set; }
+    public int EyeEvery { get; set; } = 20;
+    public int EyeSeconds { get; set; } = 20;
     public bool PinExpected { get; set; }
 
     public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mast");

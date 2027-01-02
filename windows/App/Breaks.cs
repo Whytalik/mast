@@ -8,6 +8,8 @@ sealed class Breaks
 {
     readonly Model model;
     readonly CallTracker calls = new();
+    EyeRest eyes = new();
+    bool eyesQuiet;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     State S => model.State;
     MastConfig C => model.Saved;
@@ -46,6 +48,7 @@ sealed class Breaks
         breakEnd != null ? null : model.OffUntil is { } off ? At(off + due - Now) : C.BreaksRun(DateTimeOffset.Now) ? At(due) : null, model.OffUntil is { } o ? At(o) : null);
 
     public void Take() { if (breakEnd == null) Begin(Rest); }
+    public void TryEyes() { if (breakEnd == null) Banner.Say(S.EyeSeconds); }
     public void Try() { if (breakEnd == null) { demo = true; Begin(15); } }
 
     /// While Mast did not run the countdown stands still; after longer than a break the break has been taken.
@@ -85,7 +88,7 @@ sealed class Breaks
         else
         {
             // Someone who watches a video does not touch the keyboard but is there.
-            if (!planned || slept || (Sensors.Idle() >= Away && !playing && !Call)) { due = now + Work; postponed = 0; }
+            if (!planned || slept || (Sensors.Idle() >= Away && !playing && !Call)) { due = now + Work; postponed = 0; eyes = new(); }
             // Unblocked: the countdown stands still, or an unblock would put off every break.
             else if (!runs) { due = Math.Max(due + passed, now + 60); warned = false; }
             else
@@ -97,6 +100,10 @@ sealed class Breaks
             }
             if (due - now > 300) warned = false;
         }
+        var quiet = !runs || Call;
+        if (quiet && !eyesQuiet) Banner.Clear();   // only when it begins, so that "Try it" works at any time
+        eyesQuiet = quiet;
+        if (eyes.Due(now, S.EyeEvery * 60, S.EyeRest && runs && breakEnd == null, Call, due - now)) Banner.Say(S.EyeSeconds);
         if (wasFree == false && free && breakEnd == null) Hint.Say("Free time" + (FreeEnd(local) is { } f ? " until " + Ui.At(f) : ""));
         wasFree = free;
         Show(now, local, free, runs);
@@ -138,6 +145,7 @@ sealed class Breaks
     void Begin(double seconds)
     {
         Hint.Clear();
+        Banner.Clear();
         breakEnd = Now + seconds;
         State.Log(demo ? "test break" : "break started");
         if (S.PauseVideo) _ = Sensors.Pause();

@@ -23,7 +23,7 @@ static class Ink
 static class Glyph   // Segoe Fluent Icons, on Windows 10 Segoe MDL2 Assets
 {
     public const string List = "\uE8FD", Lock = "\uE72E", Unlock = "\uE785", Sliders = "\uE9E9", Timer = "\uE916", Cup = "\uEC32", Check = "\uE73E",
-        Phone = "\uE717", Sun = "\uE706", Plus = "\uE710", Minus = "\uE738", Cross = "\uE711", Down = "\uE70D", Up = "\uE70E", Delete = "\uE750", Warning = "\uE7BA", Globe = "\uE774";
+        Phone = "\uE717", Sun = "\uE706", Plus = "\uE710", Minus = "\uE738", Cross = "\uE711", Down = "\uE70D", Up = "\uE70E", Delete = "\uE750", Warning = "\uE7BA", Globe = "\uE774", Eye = "\uE7B3";
 }
 
 static class Ui
