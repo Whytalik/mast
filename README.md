@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="#install"><img src="https://img.shields.io/badge/macOS-Install_with_Homebrew-F0C850?style=for-the-badge&labelColor=11161D" height="34" alt="Install on macOS with Homebrew"></a>
-  <a href="https://github.com/Whytalik/mast/releases/download/windows-v0.2.0/Mast-Setup-0.2.0.exe"><img src="https://img.shields.io/badge/Windows-Download_test_version-8FAEF5?style=for-the-badge&labelColor=11161D" height="34" alt="Download the test version for Windows"></a>
+  <a href="https://github.com/Whytalik/mast/releases/download/windows-v0.3.0/Mast-Setup-0.3.0.exe"><img src="https://img.shields.io/badge/Windows-Download_test_version-8FAEF5?style=for-the-badge&labelColor=11161D" height="34" alt="Download the test version for Windows"></a>
 </p>
 
 <p align="center">
@@ -117,11 +117,11 @@ Then open Mast. **Nothing is limited until you finish a short setup:** who the M
 
 ### Windows (test version)
 
-1. Download **[Mast-Setup-0.2.0.exe](https://github.com/Whytalik/mast/releases/download/windows-v0.2.0/Mast-Setup-0.2.0.exe)** and open it. It needs Windows 10 (2004 or later) or 11, 64-bit, and an administrator password.
+1. Download **[Mast-Setup-0.3.0.exe](https://github.com/Whytalik/mast/releases/download/windows-v0.3.0/Mast-Setup-0.3.0.exe)** and open it. It needs Windows 10 (2004 or later) or 11, 64-bit, and an administrator password.
 2. The file is not signed yet, so Windows says "Windows protected your PC". Choose **More info**, then **Run anyway**.
 3. Finish the short setup.
 
-It has the breaks, the blocked sites and the PIN. **Apps and night time are not in it yet,** and it has not been tried on many computers: please [report what does not work](https://github.com/Whytalik/mast/issues/new/choose). To remove it, use **Settings → Apps**. [What it changes on your computer](https://github.com/Whytalik/mast/blob/windows-v0.2.0/windows/README.md)
+It has the breaks, the blocked sites and the PIN. **Apps and night time are not in it yet,** and it has not been tried on many computers: please [report what does not work](https://github.com/Whytalik/mast/issues/new/choose). To remove it, use **Settings → Apps**. [What it changes on your computer](https://github.com/Whytalik/mast/blob/windows-v0.3.0/windows/README.md)
 
 The rest of this page is about the Mac version.
 
