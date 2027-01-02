@@ -3,8 +3,8 @@
 class Mast < Formula
   desc "Work breaks, blocked sites and apps, and a night time that puts apps to sleep"
   homepage "https://github.com/Whytalik/mast"
-  url "https://github.com/Whytalik/mast/archive/refs/tags/v1.4.0.tar.gz"
-  sha256 "d933df8947965f532daff006c9d74e52981f5cb76e1cbae2b22244210c69585e"
+  url "https://github.com/Whytalik/mast/archive/refs/tags/v1.5.0.tar.gz"
+  sha256 "908d622d371931d9f95664bd60296ded44a1360415c90882c9bcc982daf22fc7"
   license "MIT"
 
   depends_on macos: :sonoma
